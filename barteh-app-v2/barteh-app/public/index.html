@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>برتيه | ألعاب الشدة أونلاين</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: radial-gradient(circle at center, #0f5132, #072919); color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+    .screen { max-width: 480px; width: 100%; margin: 0 auto; padding: 10px; flex: 1; display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+    .card-box { background: rgba(0,0,0,0.42); border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 16px; margin-top: 10px; }
+    h1, h2, h3 { margin: 6px 0; text-align: center; }
+    input, select, button { width: 100%; padding: 11px; margin: 5px 0; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; }
+    input, select { background: #1e293b; color: #fff; }
+    button { background: #f59e0b; color: #111; cursor: pointer; }
+    button.sec { background: #38bdf8; color: #0f172a; }
+    button.ok { background: #22c55e; color: #fff; }
+    button.dark { background: #1e293b; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    button.danger { background: #ef4444; color: #fff; }
+    .invite-banner { background: rgba(34, 197, 94, 0.22); border: 1px solid #22c55e; padding: 10px; border-radius: 12px; text-align: center; margin-bottom: 10px; font-size: 14px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: rgba(0,0,0,0.5); padding: 7px 10px; border-radius: 12px; font-size: 12px; margin-bottom: 6px; }
+    .top-tools { display: flex; gap: 5px; }
+    .icon-btn { width: auto; padding: 5px 9px; margin: 0; font-size: 12px; border-radius: 8px; background: #1e293b; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    .icon-btn.on { background: #15803d; border-color: #4ade80; }
+    .scoreboard { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; background: rgba(0,0,0,0.38); padding: 7px; border-radius: 12px; margin-bottom: 6px; font-size: 12px; }
+    .scoreboard.four { grid-template-columns: repeat(4, 1fr); text-align: center; }
+    .score-cell { background: rgba(255,255,255,0.08); padding: 5px 7px; border-radius: 8px; border: 1px solid transparent; }
+    .score-cell.active { border-color: #f59e0b; background: rgba(245,158,11,0.18); }
+    .score-val { font-size: 15px; font-weight: 800; color: #fde68a; }
+    .table-area { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 195px; background: rgba(0,0,0,0.22); border-radius: 16px; padding: 10px; position: relative; }
+    .center-panel { text-align: center; margin: 6px 0; }
+    .trick-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+    .action-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+    .action-grid button { padding: 8px; margin: 0; font-size: 13px; }
+    .hand-area { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 7px; padding-bottom: 4px; }
+    .play-card { width: 45px; height: 66px; background: #fff; color: #111; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.4); user-select: none; }
+    .play-card.red { color: #dc2626; }
+    .play-card.daqqa-glow { outline: 3px solid #f59e0b; }
+    .chat-strip { background: rgba(0,0,0,0.48); border-radius: 12px; padding: 8px; margin-top: 6px; }
+    .chat-log { max-height: 75px; overflow-y: auto; font-size: 12px; margin-bottom: 6px; }
+    .voice-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(56,189,248,0.2); border: 1px solid #38bdf8; padding: 3px 8px; border-radius: 10px; margin: 2px 0; cursor: pointer; }
+    .quick-row { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; }
+    .quick-row button { width: auto; padding: 5px 9px; margin: 0; font-size: 12px; background: #334155; color: #fff; white-space: nowrap; }
+    .controls-row { display: flex; gap: 6px; margin-top: 5px; align-items: center; }
+    .ptt-btn { flex: 1; padding: 9px; margin: 0; font-size: 13px; background: #0284c7; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+    .ptt-btn.recording { background: #dc2626; animation: pulse 0.9s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; } }
+    .free-row { display: flex; gap: 6px; margin-top: 5px; }
+    .free-row input { margin: 0; padding: 8px; font-size: 13px; }
+    .free-row button { width: 70px; margin: 0; padding: 8px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <!-- شاشة البداية -->
+  <div id="lobbyScreen" class="screen">
+    <div style="display:flex;justify-content:flex-end;">
+      <button id="lobbyMusicBtn" class="icon-btn" onclick="toggleMusic()">🎵 الموسيقى: متوقفة</button>
+    </div>
+    <div class="card-box">
+      <h1>🃏 برتيه</h1>
+      <p style="text-align:center;opacity:0.85;font-size:13px;">طرنيب 61 وتريكس أونلاين مع الأصدقاء</p>
+
+      <div id="inviteBanner" class="invite-banner hidden"></div>
+
+      <input id="playerName" placeholder="اكتب اسمك هنا" value="ثامر" />
+
+      <div id="directJoinBox" class="hidden">
+        <button class="ok" onclick="joinRoom()">🚀 دخول مباشر للغرفة الآن</button>
+        <hr style="border-color:rgba(255,255,255,0.15);margin:12px 0;" />
+      </div>
+
+      <select id="gameSelect">
+        <option value="tarneeb61">طرنيب 61 (شراكة + دقّة + فتّة)</option>
+        <option value="trix">تريكس (4 ممالك)</option>
+      </select>
+      <button onclick="createRoom(true)">إنشاء غرفة أصدقاء (دردشة مفتوحة)</button>
+      <button class="sec" onclick="createRoom(false)">إنشاء غرفة عامة (عبارات سريعة)</button>
+      <hr style="border-color:rgba(255,255,255,0.15);margin:12px 0;" />
+      <input id="joinCode" placeholder="عندك رمز غرفة؟ اكتبه هنا" />
+      <button class="ok" onclick="joinRoom()">انضمام للغرفة</button>
+    </div>
+  </div>
+
+  <!-- شاشة الانتظار -->
+  <div id="waitScreen" class="screen hidden">
+    <div class="card-box">
+      <h2 id="waitTitle">غرفة برتيه</h2>
+      <p style="text-align:center;">رمز الغرفة: <b id="roomCodeBadge" style="font-size:22px;color:#fbbf24;"></b></p>
+      <button class="sec" onclick="copyInviteLink()">🔗 نسخ رابط الدعوة المباشر للأصدقاء</button>
+      <button class="dark" onclick="copyCode()">📋 نسخ الرمز فقط</button>
+      <div id="waitSeats" style="margin:12px 0;line-height:1.9;"></div>
+      <button class="ok" onclick="startWithBots()">▶️ ابدأ اللعب الآن (أكمل المقاعد بالبوتات)</button>
+    </div>
+  </div>
+
+  <!-- شاشة الطاولة -->
+  <div id="gameScreen" class="screen hidden">
+    <div class="top-bar">
+      <span id="infoText">جولة 1</span>
+      <div class="top-tools">
+        <button class="icon-btn" onclick="copyInviteLink()" title="نسخ رابط الدعوة">🔗 دعوة</button>
+        <button id="voiceMuteBtn" class="icon-btn on" onclick="toggleVoiceAutoPlay()">🔊 الصوت</button>
+        <button id="gameMusicBtn" class="icon-btn" onclick="toggleMusic()">🎵 موسيقى</button>
+      </div>
+    </div>
+
+    <!-- لوحة النتائج الكاملة للجميع -->
+    <div id="scoreboard" class="scoreboard"></div>
+
+    <div class="table-area">
+      <div class="center-panel" id="centerPanel"></div>
+      <div style="text-align:center;" id="daqqaBar"></div>
+    </div>
+
+    <div class="hand-area" id="handArea"></div>
+
+    <div class="chat-strip">
+      <div class="chat-log" id="chatLog"></div>
+      <div class="quick-row" id="quickRow"></div>
+      <div class="controls-row">
+        <button id="pttBtn" class="ptt-btn"
+          onmousedown="startRecording(event)" onmouseup="stopRecording(event)" onmouseleave="stopRecording(event)"
+          ontouchstart="startRecording(event)" ontouchend="stopRecording(event)" ontouchcancel="stopRecording(event)">
+          🎙️ اضغط مطولاً للتحدث (حتى 6 ثوانٍ)
+        </button>
+      </div>
+      <div class="free-row hidden" id="freeChatRow">
+        <input id="chatInput" placeholder="اكتب رسالة لأصدقائك..." />
+        <button onclick="sendFreeChat()">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    let state = null;
+    let daqqaArmed = false;
+    let voiceAutoPlay = true;
+
+    // ===== 1. رابط الدخول المباشر (?room=CODE) =====
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const invitedRoom = params.get('room');
+      if (invitedRoom) {
+        const cleanCode = invitedRoom.trim().toUpperCase();
+        document.getElementById('joinCode').value = cleanCode;
+        const banner = document.getElementById('inviteBanner');
+        banner.innerHTML = `🎉 تمت دعوتك إلى غرفة <b>${cleanCode}</b> — اكتب اسمك واضغط دخول مباشر!`;
+        banner.classList.remove('hidden');
+        document.getElementById('directJoinBox').classList.remove('hidden');
+        document.getElementById('playerName').focus();
+      }
+    });
+
+    function getInviteUrl() {
+      return `${window.location.origin}/?room=${state.code}`;
+    }
+
+    function copyInviteLink() {
+      const url = getInviteUrl();
+      if (navigator.share) {
+        navigator.share({ title: 'دعوة للعبة برتيه', text: 'تعال نلعب شدة على برتيه!', url }).catch(() => {
+          navigator.clipboard.writeText(url);
+          alert('تم نسخ رابط الدعوة المباشر! ابعته لأصدقائك على واتساب.');
+        });
+      } else {
+        navigator.clipboard.writeText(url);
+        alert('تم نسخ رابط الدعوة المباشر! ابعته لأصدقائك على واتساب.');
+      }
+    }
+
+    function copyCode() {
+      navigator.clipboard.writeText(state.code);
+      alert('تم نسخ الرمز: ' + state.code);
+    }
+
+    // ===== 2. موسيقى خلفية خفيفة مدمجة (Web Audio API) =====
+    let audioCtx = null;
+    let musicOn = false;
+    let musicTimer = null;
+    let noteStep = 0;
+    // سلم هادئ ومريح للعب
+    const melody = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23, 246.94, 293.66, 392.00, 329.63];
+
+    function playSoftNote(freq) {
+      if (!audioCtx || !musicOn) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.045, audioCtx.currentTime + 0.25);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.4);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 1.45);
+    }
+
+    function toggleMusic() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      musicOn = !musicOn;
+      if (musicOn) {
+        playSoftNote(melody[noteStep++ % melody.length]);
+        musicTimer = setInterval(() => playSoftNote(melody[noteStep++ % melody.length]), 1300);
+      } else {
+        clearInterval(musicTimer);
+      }
+      updateMusicButtons();
+    }
+
+    function updateMusicButtons() {
+      const lb = document.getElementById('lobbyMusicBtn');
+      const gb = document.getElementById('gameMusicBtn');
+      lb.innerText = musicOn ? '🎵 الموسيقى: شغالة' : '🎵 الموسيقى: متوقفة';
+      lb.classList.toggle('on', musicOn);
+      gb.innerText = musicOn ? '🎵 شغالة' : '🎵 متوقفة';
+      gb.classList.toggle('on', musicOn);
+    }
+
+    function toggleVoiceAutoPlay() {
+      voiceAutoPlay = !voiceAutoPlay;
+      const btn = document.getElementById('voiceMuteBtn');
+      btn.innerText = voiceAutoPlay ? '🔊 الصوت' : '🔇 مكتوم';
+      btn.classList.toggle('on', voiceAutoPlay);
+    }
+
+    // ===== 3. ميزة اضغط وتحدث (Push-to-Talk) =====
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recTimeout = null;
+    let isRecording = false;
+
+    async function startRecording(e) {
+      if (e) e.preventDefault();
+      if (isRecording || !state) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data.size > 0) audioChunks.push(ev.data);
+        };
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          if (audioChunks.length === 0) return;
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64 = reader.result.split(',')[1];
+            if (base64 && base64.length > 500) {
+              socket.emit('voice_note', { code: state.code, audioBase64: base64, mimeType: blob.type });
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        const btn = document.getElementById('pttBtn');
+        btn.classList.add('recording');
+        btn.innerText = '🔴 جاري التسجيل... اترك الزر للإرسال';
+
+        recTimeout = setTimeout(() => stopRecording(), 6000);
+      } catch (err) {
+        alert('يرجى السماح بصلاحية الميكروفون لاستخدام ميزة اضغط وتحدث.');
+      }
+    }
+
+    function stopRecording(e) {
+      if (e) e.preventDefault();
+      if (!isRecording) return;
+      isRecording = false;
+      clearTimeout(recTimeout);
+      const btn = document.getElementById('pttBtn');
+      btn.classList.remove('recording');
+      btn.innerText = '🎙️ اضغط مطولاً للتحدث (حتى 6 ثوانٍ)';
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+    }
+
+    function playBase64Audio(base64, mimeType) {
+      const audio = new Audio(`data:${mimeType || 'audio/webm'};base64,${base64}`);
+      audio.play().catch(() => {});
+    }
+
+    // ===== 4. الاتصال والغرف =====
+    function createRoom(isPrivate) {
+      socket.emit('create_room', {
+        gameId: document.getElementById('gameSelect').value,
+        playerName: document.getElementById('playerName').value.trim() || 'لاعب',
+        isPrivate
+      });
+    }
+    function joinRoom() {
+      socket.emit('join_room', {
+        code: document.getElementById('joinCode').value.trim(),
+        playerName: document.getElementById('playerName').value.trim() || 'لاعب'
+      });
+    }
+    function startWithBots() { socket.emit('start_with_bots', { code: state.code }); }
+    function sendAction(action) { socket.emit('game_action', { code: state.code, action }); }
+    function sendQuick(i) { socket.emit('send_chat', { code: state.code, quickIndex: i }); }
+    function sendFreeChat() {
+      const inp = document.getElementById('chatInput');
+      if (inp.value.trim()) {
+        socket.emit('send_chat', { code: state.code, text: inp.value.trim() });
+        inp.value = '';
+      }
+    }
+
+    socket.on('error_msg', alert);
+    socket.on('chat_msg', ({ sender, text }) => {
+      const log = document.getElementById('chatLog');
+      log.innerHTML += `<div><b>${sender}:</b> ${text}</div>`;
+      log.scrollTop = log.scrollHeight;
+    });
+
+    socket.on('voice_note', ({ sender, audioBase64, mimeType }) => {
+      const log = document.getElementById('chatLog');
+      const div = document.createElement('div');
+      div.innerHTML = `<b>${sender}:</b> <span class="voice-pill">🔊 رسالة صوتية (اضغط للإعادة)</span>`;
+      div.querySelector('.voice-pill').onclick = () => playBase64Audio(audioBase64, mimeType);
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      if (voiceAutoPlay) playBase64Audio(audioBase64, mimeType);
+    });
+
+    socket.on('room_state', (s) => {
+      state = s;
+      if (!s.started) {
+        document.getElementById('lobbyScreen').classList.add('hidden');
+        document.getElementById('waitScreen').classList.remove('hidden');
+        document.getElementById('gameScreen').classList.add('hidden');
+        document.getElementById('waitTitle').innerText = s.gameName;
+        document.getElementById('roomCodeBadge').innerText = s.code;
+        document.getElementById('waitSeats').innerHTML = s.seats.map((p, i) =>
+          `<div>مقعد ${i + 1}: ${p ? p.name : 'فارغ...'}</div>`
+        ).join('');
+        return;
+      }
+
+      document.getElementById('lobbyScreen').classList.add('hidden');
+      document.getElementById('waitScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('freeChatRow').classList.toggle('hidden', !s.isPrivate);
+      document.getElementById('quickRow').innerHTML = s.quickChats.map((q, i) =>
+        `<button onclick="sendQuick(${i})">${q}</button>`
+      ).join('');
+      renderGame();
+    });
+
+    function cardHTML(c, extra = '') {
+      const isRed = c.s === '♥' || c.s === '♦';
+      return `<div class="play-card ${isRed ? 'red' : ''} ${extra}">${c.r}<span>${c.s}</span></div>`;
+    }
+
+    function renderGame() {
+      const g = state.gameState;
+      const mySeat = state.mySeat;
+      const names = state.seats.map((p, i) => p ? p.name : `مقعد ${i + 1}`);
+      const sb = document.getElementById('scoreboard');
+
+      // عرض نتائج جميع اللاعبين بوضوح للجميع
+      if (g.game === 'tarneeb61') {
+        sb.className = 'scoreboard';
+        const teamAActive = g.turn === 0 || g.turn === 2;
+        const teamBActive = g.turn === 1 || g.turn === 3;
+        sb.innerHTML = `
+          <div class="score-cell ${teamAActive ? 'active' : ''}">
+            <div>${names[0]} و ${names[2]}</div>
+            <div class="score-val">${g.scores.teamA} نقطة <span style="font-size:11px;color:#cbd5e1;">(لطوش: ${g.tricksWon.teamA})</span></div>
+          </div>
+          <div class="score-cell ${teamBActive ? 'active' : ''}">
+            <div>${names[1]} و ${names[3]}</div>
+            <div class="score-val">${g.scores.teamB} نقطة <span style="font-size:11px;color:#cbd5e1;">(لطوش: ${g.tricksWon.teamB})</span></div>
+          </div>`;
+        document.getElementById('infoText').innerText = `طرنيب: ${g.trump || '—'} | طلب: ${g.highestBid || '—'} | الدور: ${names[g.turn]}`;
+      } else {
+        sb.className = 'scoreboard four';
+        sb.innerHTML = names.map((nm, i) => `
+          <div class="score-cell ${g.turn === i ? 'active' : ''}">
+            <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${nm}</div>
+            <div class="score-val">${g.scores[i]}</div>
+          </div>
+        `).join('');
+        const contractNames = { king: 'شيخ الكبة', queens: 'البنات', diamonds: 'الديناري', collections: 'اللطوش', trix: 'تريكس' };
+        document.getElementById('infoText').innerText = `طلب: ${contractNames[g.currentContract] || 'اختيار'} | الدور: ${names[g.turn]}`;
+      }
+
+      const center = document.getElementById('centerPanel');
+      const daqqaBar = document.getElementById('daqqaBar');
+      daqqaBar.innerHTML = '';
+
+      if (g.phase === 'GAME_OVER') {
+        center.innerHTML = `<h3>🏆 انتهت البرتيه!</h3><p>الفائز: ${g.winner}</p>`;
+      } else if (g.phase === 'ROUND_END') {
+        center.innerHTML = `<h3>نهاية الجولة</h3><p>${g.lastRoundSummary}</p><button class="ok" onclick="sendAction({type:'NEXT_ROUND'})">الجولة التالية</button>`;
+      } else if (g.game === 'tarneeb61') {
+        if (g.phase === 'DEAL_CHOICE') {
+          center.innerHTML = g.requester === mySeat
+            ? `<div>اختر طريقة التوزيع:</div><div class="action-grid">
+                <button onclick="sendAction({type:'DEAL_CHOICE',style:'top'})">فوق</button>
+                <button onclick="sendAction({type:'DEAL_CHOICE',style:'bottom'})">تحت</button>
+                <button onclick="sendAction({type:'DEAL_CHOICE',style:'qoloub'})">قلوب</button>
+                <button onclick="sendAction({type:'DEAL_CHOICE',style:'fatta'})">فتّة</button>
+                <button onclick="sendAction({type:'DEAL_CHOICE',style:'alt'})">واحد فوق واحد تحت</button>
+               </div>`
+            : `<p>بانتظار <b>${names[g.requester]}</b> لاختيار طريقة التوزيع...</p>`;
+        } else if (g.phase === 'BIDDING') {
+          if (g.turn === mySeat) {
+            let btns = '';
+            for (let b = Math.max(7, g.highestBid + 1); b <= 13; b++) {
+              btns += `<button onclick="sendAction({type:'BID',value:${b}})">${b}</button>`;
+            }
+            if (g.highestBid === 0) btns += `<button class="ok" onclick="sendAction({type:'BID',value:61})">طلب 61</button>`;
+            center.innerHTML = `<div>دورك بالمزايدة (ورقك ظاهر بالأسفل):</div>
+              <div class="action-grid">${btns}</div>
+              <div class="action-grid" style="margin-top:6px;">
+                <button class="dark" onclick="sendAction({type:'PASS_BID',signal:'سيئ'})">تمرير (ورقي سيئ)</button>
+                <button class="dark" onclick="sendAction({type:'PASS_BID',signal:'جيد'})">تمرير (ورقي جيد)</button>
+                <button class="dark" onclick="sendAction({type:'PASS_BID',signal:'جيد جداً'})">تمرير (جيد جداً)</button>
+              </div>`;
+          } else {
+            center.innerHTML = `<p>المزايدة عند <b>${names[g.turn]}</b>... أعلى طلب: ${g.highestBid || 'لا يوجد'}</p>`;
+          }
+        } else if (g.phase === 'TRUMP') {
+          center.innerHTML = g.highestBidder === mySeat
+            ? `<div>اختر نوع الطرنيب:</div><div class="action-grid">
+                <button onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♠'})">♠ بستوني</button>
+                <button onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♥'})">♥ كبة</button>
+                <button onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♣'})">♣ سباتي</button>
+                <button onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♦'})">♦ ديناري</button>
+               </div>`
+            : `<p>بانتظار <b>${names[g.highestBidder]}</b> لتسمية الطرنيب...</p>`;
+        } else if (g.phase === 'PLAYING') {
+          center.innerHTML = `<div class="trick-row">${g.trick.map(t => cardHTML(t.card, t.daqqa ? 'daqqa-glow' : '')).join('')}</div>`;
+          if (g.daqqaAvailable && g.turn === mySeat) {
+            daqqaBar.innerHTML = `<button class="dark" style="width:auto;padding:6px 14px;" onclick="daqqaArmed=!daqqaArmed;renderGame()">${daqqaArmed ? '👊 الدقّة مفعّلة (العب ورقتك)' : '👊 تفعيل الدقّة (طلب نوع)'}</button>`;
+          }
+        }
+      } else {
+        if (g.phase === 'CHOOSE_CONTRACT') {
+          const map = { king: 'شيخ الكبة', queens: 'البنات', diamonds: 'الديناري', collections: 'اللطوش', trix: 'تريكس' };
+          center.innerHTML = g.kingdomOwner === mySeat
+            ? `<div>اختر طلب مملكتك (ورقك ظاهر بالأسفل):</div><div class="action-grid">` +
+              Object.keys(map).filter(k => !g.usedContracts.includes(k)).map(k =>
+                `<button onclick="sendAction({type:'CHOOSE_CONTRACT',contract:'${k}'})">${map[k]}</button>`
+              ).join('') + `</div>`
+            : `<p>بانتظار <b>${names[g.kingdomOwner]}</b> لاختيار الطلب...</p>`;
+        } else if (g.phase === 'PLAYING') {
+          if (g.currentContract === 'trix') {
+            center.innerHTML = `<div style="font-size:13px;">طاولة التريكس (البناء حول J):</div>` +
+              Object.keys(g.trixTable).map(s => `<div>${s}: ${g.trixTable[s].length ? g.trixTable[s].length + ' ورقات' : '—'}</div>`).join('') +
+              (g.turn === mySeat ? `<button class="dark" style="width:auto;margin-top:6px;" onclick="sendAction({type:'PASS_TRIX'})">باس (تمرير الدور)</button>` : '');
+          } else {
+            center.innerHTML = `<div class="trick-row">${g.trick.map(t => cardHTML(t.card)).join('')}</div>`;
+          }
+        }
+      }
+
+      const handEl = document.getElementById('handArea');
+      handEl.innerHTML = (g.myHand || []).map(c => {
+        const isRed = c.s === '♥' || c.s === '♦';
+        return `<div class="play-card ${isRed ? 'red' : ''}" onclick="playCard('${c.id}')">${c.r}<span>${c.s}</span></div>`;
+      }).join('');
+    }
+
+    function playCard(cardId) {
+      if (!state || !state.gameState || state.gameState.phase !== 'PLAYING') return;
+      sendAction({ type: 'PLAY_CARD', cardId, daqqa: daqqaArmed });
+      daqqaArmed = false;
+    }
+  </script>
+</body>
+</html>

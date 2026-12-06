@@ -1,0 +1,211 @@
+const SUITS = ['♠', '♥', '♣', '♦'];
+const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+
+class TrixEngine {
+  constructor(onUpdate) {
+    this.onUpdate = onUpdate;
+    this.scores = [0, 0, 0, 0];
+    this.kingdomOwner = 0;
+    this.usedContracts = [[], [], [], []];
+    this.winner = null;
+    this.startNewContractRound();
+  }
+
+  startNewContractRound() {
+    this.phase = 'CHOOSE_CONTRACT';
+    this.currentContract = null;
+    this.hands = [[], [], [], []];
+    this.trick = [];
+    this.leadSuit = null;
+    this.trixTable = { '♠': [], '♥': [], '♣': [], '♦': [] };
+    this.trixFinishOrder = [];
+    this.lastRoundSummary = '';
+    this.dealCards();
+    this.turn = this.kingdomOwner;
+  }
+
+  dealCards() {
+    const deck = [];
+    for (const s of SUITS) {
+      for (let i = 0; i < RANKS.length; i++) deck.push({ s, r: RANKS[i], v: i, id: `${RANKS[i]}${s}` });
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    const suitOrder = { '♠': 0, '♥': 1, '♣': 2, '♦': 3 };
+    for (let p = 0; p < 4; p++) {
+      this.hands[p] = deck.slice(p * 13, (p + 1) * 13).sort((a, b) => suitOrder[a.s] - suitOrder[b.s] || b.v - a.v);
+    }
+  }
+
+  handleAction(seat, action) {
+    if (this.phase === 'GAME_OVER') return;
+
+    if (action.type === 'CHOOSE_CONTRACT' && this.phase === 'CHOOSE_CONTRACT' && seat === this.kingdomOwner) {
+      const valid = ['king', 'queens', 'diamonds', 'collections', 'trix'];
+      if (!valid.includes(action.contract) || this.usedContracts[seat].includes(action.contract)) return;
+      this.currentContract = action.contract;
+      this.usedContracts[seat].push(action.contract);
+      this.phase = 'PLAYING';
+      this.turn = this.kingdomOwner;
+      this.onUpdate();
+      return;
+    }
+
+    if (action.type === 'PASS_TRIX' && this.phase === 'PLAYING' && this.currentContract === 'trix' && seat === this.turn) {
+      const hasLegal = this.hands[seat].some(c => this.isTrixLegal(c));
+      if (!hasLegal) {
+        this.advanceTrixTurn();
+        this.onUpdate();
+      }
+      return;
+    }
+
+    if (action.type === 'PLAY_CARD' && this.phase === 'PLAYING' && seat === this.turn) {
+      const hand = this.hands[seat];
+      const idx = hand.findIndex(c => c.id === action.cardId);
+      if (idx === -1) return;
+      const card = hand[idx];
+
+      if (this.currentContract === 'trix') {
+        if (!this.isTrixLegal(card)) return;
+        hand.splice(idx, 1);
+        this.trixTable[card.s].push(card.v);
+        this.trixTable[card.s].sort((a, b) => a - b);
+        if (hand.length === 0 && !this.trixFinishOrder.includes(seat)) {
+          this.trixFinishOrder.push(seat);
+          const bonus = [200, 150, 100, 50][this.trixFinishOrder.length - 1];
+          this.scores[seat] += bonus;
+        }
+        if (this.trixFinishOrder.length === 4) {
+          this.finishContract('انتهى طلب التريكس وتم توزيع النقاط!');
+        } else {
+          this.advanceTrixTurn();
+        }
+        this.onUpdate();
+        return;
+      }
+
+      if (!this.isTrickLegal(seat, card)) return;
+      hand.splice(idx, 1);
+      if (this.trick.length === 0) this.leadSuit = card.s;
+      this.trick.push({ seat, card });
+
+      if (this.trick.length === 4) {
+        this.resolveTrick();
+      } else {
+        this.turn = (this.turn + 1) % 4;
+      }
+      this.onUpdate();
+      return;
+    }
+
+    if (action.type === 'NEXT_ROUND' && this.phase === 'ROUND_END') {
+      if (this.usedContracts[this.kingdomOwner].length >= 5) {
+        this.kingdomOwner++;
+      }
+      if (this.kingdomOwner >= 4) {
+        this.phase = 'GAME_OVER';
+        const maxScore = Math.max(...this.scores);
+        this.winner = `مقعد ${this.scores.indexOf(maxScore) + 1} (${maxScore} نقطة)`;
+      } else {
+        this.startNewContractRound();
+      }
+      this.onUpdate();
+    }
+  }
+
+  isTrixLegal(card) {
+    const arr = this.trixTable[card.s];
+    if (card.v === 9) return true;
+    if (arr.length === 0) return false;
+    return card.v === arr[0] - 1 || card.v === arr[arr.length - 1] + 1;
+  }
+
+  advanceTrixTurn() {
+    let next = (this.turn + 1) % 4;
+    let tries = 0;
+    while (this.hands[next].length === 0 && tries < 4) {
+      next = (next + 1) % 4;
+      tries++;
+    }
+    this.turn = next;
+  }
+
+  isTrickLegal(seat, card) {
+    if (!this.leadSuit) return true;
+    const hasLead = this.hands[seat].some(c => c.s === this.leadSuit);
+    return !hasLead || card.s === this.leadSuit;
+  }
+
+  resolveTrick() {
+    let best = this.trick[0];
+    for (let i = 1; i < 4; i++) {
+      if (this.trick[i].card.s === this.leadSuit && this.trick[i].card.v > best.card.v) {
+        best = this.trick[i];
+      }
+    }
+    const winnerSeat = best.seat;
+    const cards = this.trick.map(t => t.card);
+    if (this.currentContract === 'collections') this.scores[winnerSeat] -= 15;
+    if (this.currentContract === 'diamonds') this.scores[winnerSeat] -= cards.filter(c => c.s === '♦').length * 10;
+    if (this.currentContract === 'queens') this.scores[winnerSeat] -= cards.filter(c => c.r === 'Q').length * 25;
+    if (this.currentContract === 'king' && cards.some(c => c.r === 'K' && c.s === '♥')) {
+      this.scores[winnerSeat] -= 75;
+    }
+
+    this.turn = winnerSeat;
+    setTimeout(() => {
+      this.trick = [];
+      this.leadSuit = null;
+      if (this.hands[0].length === 0) {
+        this.finishContract('انتهى الطلب وتم تحديث الجدول!');
+      }
+      this.onUpdate();
+    }, 1000);
+  }
+
+  finishContract(msg) {
+    this.lastRoundSummary = msg;
+    this.phase = 'ROUND_END';
+  }
+
+  playBotTurn(seat) {
+    if (this.phase === 'CHOOSE_CONTRACT' && seat === this.kingdomOwner) {
+      const all = ['trix', 'king', 'queens', 'diamonds', 'collections'];
+      const avail = all.filter(c => !this.usedContracts[seat].includes(c));
+      if (avail.length) this.handleAction(seat, { type: 'CHOOSE_CONTRACT', contract: avail[0] });
+      return;
+    }
+    if (this.phase === 'PLAYING' && seat === this.turn) {
+      if (this.currentContract === 'trix') {
+        const legal = this.hands[seat].filter(c => this.isTrixLegal(c));
+        if (legal.length) this.handleAction(seat, { type: 'PLAY_CARD', cardId: legal[0].id });
+        else this.handleAction(seat, { type: 'PASS_TRIX' });
+      } else if (this.trick.length < 4) {
+        const legal = this.hands[seat].filter(c => this.isTrickLegal(seat, c));
+        if (legal.length) this.handleAction(seat, { type: 'PLAY_CARD', cardId: legal[legal.length - 1].id });
+      }
+    }
+  }
+
+  getPublicState(seat) {
+    return {
+      game: 'trix',
+      phase: this.phase,
+      scores: this.scores,
+      kingdomOwner: this.kingdomOwner,
+      currentContract: this.currentContract,
+      usedContracts: this.usedContracts[this.kingdomOwner] || [],
+      turn: this.turn,
+      trick: this.trick,
+      trixTable: this.trixTable,
+      lastRoundSummary: this.lastRoundSummary,
+      winner: this.winner,
+      myHand: this.hands[seat] || []
+    };
+  }
+}
+
+module.exports = TrixEngine;

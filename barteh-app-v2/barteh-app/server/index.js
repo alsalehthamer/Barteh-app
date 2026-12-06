@@ -1,0 +1,28 @@
+const express = require('express');
+const http = require('http');
+const path = require('path');
+const { Server } = require('socket.io');
+const RoomManager = require('./roomManager');
+
+const app = express();
+app.use(express.static(path.join(__dirname, '../public')));
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: { origin: '*' },
+  maxHttpBufferSize: 1e6 // لدعم الرسائل الصوتية القصيرة
+});
+const rooms = new RoomManager(io);
+
+io.on('connection', (socket) => {
+  socket.on('create_room', (d) => rooms.createRoom(socket, d));
+  socket.on('join_room', (d) => rooms.joinRoom(socket, d));
+  socket.on('start_with_bots', (d) => rooms.startWithBots(socket, d));
+  socket.on('game_action', (d) => rooms.handleGameAction(socket, d));
+  socket.on('send_chat', (d) => rooms.handleChat(socket, d));
+  socket.on('voice_note', (d) => rooms.handleVoiceNote(socket, d));
+  socket.on('disconnect', () => rooms.handleDisconnect(socket));
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => console.log(`Barteh v2 server running on port ${PORT}`));
