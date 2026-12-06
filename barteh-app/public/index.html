@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>برتيه | ألعاب الشدة أونلاين</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: radial-gradient(circle at center, #0f5132, #072919); color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+    .screen { max-width: 480px; width: 100%; margin: 0 auto; padding: 12px; flex: 1; display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+    .card-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 16px; margin-top: 12px; }
+    h1, h2, h3 { margin: 6px 0; text-align: center; }
+    input, select, button { width: 100%; padding: 12px; margin: 6px 0; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; }
+    input, select { background: #1e293b; color: #fff; }
+    button { background: #f59e0b; color: #111; cursor: pointer; }
+    button.sec { background: #38bdf8; color: #0f172a; }
+    button.ok { background: #22c55e; color: #fff; }
+    button.dark { background: #1e293b; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.45); padding: 8px 12px; border-radius: 12px; font-size: 13px; margin-bottom: 8px; }
+    .table-area { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 220px; background: rgba(0,0,0,0.22); border-radius: 16px; padding: 10px; position: relative; }
+    .seats-row { display: flex; justify-content: space-between; font-size: 12px; gap: 4px; }
+    .seat-pill { background: rgba(0,0,0,0.5); padding: 4px 8px; border-radius: 10px; border: 1px solid transparent; }
+    .seat-pill.active { border-color: #f59e0b; color: #fde68a; }
+    .center-panel { text-align: center; margin: 8px 0; }
+    .trick-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+    .action-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+    .action-grid button { padding: 9px; margin: 0; font-size: 13px; }
+    .hand-area { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 8px; padding-bottom: 6px; }
+    .play-card { width: 46px; height: 68px; background: #fff; color: #111; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.4); user-select: none; }
+    .play-card.red { color: #dc2626; }
+    .play-card.daqqa-glow { outline: 3px solid #f59e0b; }
+    .chat-strip { background: rgba(0,0,0,0.45); border-radius: 12px; padding: 8px; margin-top: 8px; }
+    .chat-log { max-height: 70px; overflow-y: auto; font-size: 12px; margin-bottom: 6px; }
+    .quick-row { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; }
+    .quick-row button { width: auto; padding: 5px 9px; margin: 0; font-size: 12px; background: #334155; color: #fff; white-space: nowrap; }
+    .free-row { display: flex; gap: 6px; margin-top: 4px; }
+    .free-row input { margin: 0; padding: 8px; font-size: 13px; }
+    .free-row button { width: 75px; margin: 0; padding: 8px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <!-- شاشة البداية -->
+  <div id="lobbyScreen" class="screen">
+    <div class="card-box">
+      <h1>🃏 برتيه</h1>
+      <p style="text-align:center;opacity:0.85;font-size:13px;">طرنيب 61 وتريكس أونلاين مع الأصدقاء</p>
+      <input id="playerName" placeholder="اكتب اسمك هنا" value="ثامر" />
+      <select id="gameSelect">
+        <option value="tarneeb61">طرنيب 61 (شراكة + دقّة + فتّة)</option>
+        <option value="trix">تريكس (4 ممالك)</option>
+      </select>
+      <button onclick="createRoom(true)">إنشاء غرفة أصدقاء (دردشة مفتوحة)</button>
+      <button class="sec" onclick="createRoom(false)">إنشاء غرفة عامة (عبارات سريعة)</button>
+      <hr style="border-color:rgba(255,255,255,0.15);margin:14px 0;" />
+      <input id="joinCode" placeholder="عندك رمز غرفة؟ اكتبه هنا" />
+      <button class="ok" onclick="joinRoom()">انضمام للغرفة</button>
+    </div>
+  </div>
+
+  <!-- شاشة الانتظار -->
+  <div id="waitScreen" class="screen hidden">
+    <div class="card-box">
+      <h2 id="waitTitle">غرفة برتيه</h2>
+      <p style="text-align:center;">رمز الدعوة للأصدقاء: <b id="roomCodeBadge" style="font-size:22px;color:#fbbf24;"></b></p>
+      <button class="dark" onclick="copyCode()">📋 نسخ رمز الغرفة</button>
+      <div id="waitSeats" style="margin:12px 0;line-height:1.9;"></div>
+      <button class="ok" onclick="startWithBots()">▶️ ابدأ اللعب الآن (أكمل المقاعد بالبوتات)</button>
+    </div>
+  </div>
+
+  <!-- شاشة الطاولة -->
+  <div id="gameScreen" class="screen hidden">
+    <div class="top-bar">
+      <span id="scoreText">النقاط: 0 - 0</span>
+      <span id="infoText">جولة 1</span>
+    </div>
+
+    <div class="table-area">
+      <div class="seats-row" id="seatsBar"></div>
+      <div class="center-panel" id="centerPanel"></div>
+      <div style="text-align:center;" id="daqqaBar"></div>
+    </div>
+
+    <div class="hand-area" id="handArea"></div>
+
+    <div class="chat-strip">
+      <div class="chat-log" id="chatLog"></div>
+      <div class="quick-row" id="quickRow"></div>
+      <div class="free-row hidden" id="freeChatRow">
+        <input id="chatInput" placeholder="اكتب رسالة لأصدقائك..." />
+        <button onclick="sendFreeChat()">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    let state = null;
+    let daqqaArmed = false;
+
+    function createRoom(isPrivate) {
+      socket.emit('create_room', {
+        gameId: document.getElementById('gameSelect').value,
+        playerName: document.getElementById('playerName').value.trim() || 'لاعب',
+        isPrivate
+      });
+    }
+    function joinRoom() {
+      socket.emit('join_room', {
+        code: document.getElementById('joinCode').value.trim(),
+        playerName: document.getElementById('playerName').value.trim() || 'لاعب'
+      });
+    }
+    function startWithBots() { socket.emit('start_with_bots', { code: state.code }); }
+    function sendAction(action) { socket.emit('game_action', { code: state.code, action }); }
+    function copyCode() { navigator.clipboard.writeText(state.code); alert('تم نسخ الرمز: ' + state.code); }
+    function sendQuick(i) { socket.emit('send_chat', { code: state.code, quickIndex: i }); }
+    function sendFreeChat() {
+      const inp = document.getElementById('chatInput');
+      if (inp.value.trim()) {
+        socket.emit('send_chat', { code: state.code, text: inp.value.trim() });
+        inp.value = '';
+      }
+    }
+
+    socket.on('error_msg', alert);
+    socket.on('chat_msg', ({ sender, text }) => {
+      const log = document.getElementById('chatLog');
+      log.innerHTML += `<div><b>${sender}:</b> ${text}</div>`;
+      log.scrollTop = log.scrollHeight;
+    });
+
+    socket.on('room_state', (s) => {
+      state = s;
+      if (!s.started) {
+        document.getElementById('lobbyScreen').classList.add('hidden');
+        document.getElementById('waitScreen').classList.remove('hidden');
+        document.getElementById('gameScreen').classList.add('hidden');
+        document.getElementById('waitTitle').innerText = s.gameName;
+        document.getElementById('roomCodeBadge').innerText = s.code;
+        document.getElementById('waitSeats').innerHTML = s.seats.map((p, i) =>
+          `<div>مقعد ${i + 1}: ${p ? p.name : 'فارغ...'}</div>`
+        ).join('');
+        return;
+      }
+
+      document.getElementById('lobbyScreen').classList.add('hidden');
+      document.getElementById('waitScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('freeChatRow').classList.toggle('hidden', !s.isPrivate);
+      document.getElementById('quickRow').innerHTML = s.quickChats.map((q, i) =>
+        `<button onclick="sendQuick(${i})">${q}</button>`
+      ).join('');
+      renderGame();
+    });
+
+    function cardHTML(c, extra = '') {
+      const isRed = c.s === '♥' || c.s === '♦';
+      return `<div class="play-card ${isRed ? 'red' : ''} ${extra}">${c.r}<span>${c.s}</span></div>`;
+    }
+
+    function renderGame() {
+      const g = state.gameState;
+      const mySeat = state.mySeat;
+
+      document.getElementById('seatsBar').innerHTML = state.seats.map((p, i) =>
+        `<div class="seat-pill ${g.turn === i ? 'active' : ''}">${p ? p.name : ''}</div>`
+      ).join('');
+
+      if (g.game === 'tarneeb61') {
+        document.getElementById('scoreText').innerText = `فريقنا: ${g.scores.teamA} | الخصم: ${g.scores.teamB}`;
+        document.getElementById('infoText').innerText = `طرنيب: ${g.trump || '—'} | طلب: ${g.highestBid || '—'}`;
+      } else {
+        document.getElementById('scoreText').innerText = `نقاطي: ${g.scores[mySeat]}`;
+        document.getElementById('infoText').innerText = `طلب: ${g.currentContract || 'اختيار'}`;
+      }
+
+      const center = document.getElementById('centerPanel');
+      const daqqaBar = document.getElementById('daqqaBar');
+      daqqaBar.innerHTML = '';
+
+      if (g.phase === 'GAME_OVER') {
+        center.innerHTML = `<h3>🏆 انتهت البرتيه!</h3><p>الفائز: ${g.winner}</p>`;
+      } else if (g.phase === 'ROUND_END') {
+        center.innerHTML = `<h3>نهاية الجولة</h3><p>${g.lastRoundSummary}</p><button class="ok" onclick="sendAction({type:'NEXT_ROUND'})">الجولة التالية</button>`;
+      } else if (g.game === 'tarneeb61') {
+        if (g.phase === 'DEAL_CHOICE') {
+          center.innerHTML = g.requester === mySeat
+            ? `<div>اختر طريقة التوزيع:</div><div class="action-grid">
+                <button onclick="sendAction({type:'DEAL_CHOICE',style:'top'})">فوق</button>
+                <button onclick="sendAction({type:'DEAL_CHOICE',style:'bottom'})">تحت</button>
+                <button onclick="sendAction({type:'DEAL_CHOICE',style:'qoloub'})">قلوب</button>
+                <button onclick="sendAction({type:'DEAL_CHOICE',style:'fatta'})">فتّة</button>
+                <button onclick="sendAction({type:'DEAL_CHOICE',style:'alt'})">واحد فوق واحد تحت</button>
+               </div>`
+            : `<p>بانتظار اختيار طريقة التوزيع...</p>`;
+        } else if (g.phase === 'BIDDING') {
+          if (g.turn === mySeat) {
+            let btns = '';
+            for (let b = Math.max(7, g.highestBid + 1); b <= 13; b++) {
+              btns += `<button onclick="sendAction({type:'BID',value:${b}})">${b}</button>`;
+            }
+            if (g.highestBid === 0) btns += `<button class="ok" onclick="sendAction({type:'BID',value:61})">طلب 61</button>`;
+            center.innerHTML = `<div>دورك بالمزايدة (ورقك ظاهر بالأسفل):</div>
+              <div class="action-grid">${btns}</div>
+              <div class="action-grid" style="margin-top:6px;">
+                <button class="dark" onclick="sendAction({type:'PASS_BID',signal:'سيئ'})">تمرير (ورقي سيئ)</button>
+                <button class="dark" onclick="sendAction({type:'PASS_BID',signal:'جيد'})">تمرير (ورقي جيد)</button>
+                <button class="dark" onclick="sendAction({type:'PASS_BID',signal:'جيد جداً'})">تمرير (جيد جداً)</button>
+              </div>`;
+          } else {
+            center.innerHTML = `<p>المزايدة جارية... أعلى طلب: ${g.highestBid || 'لا يوجد'}</p>`;
+          }
+        } else if (g.phase === 'TRUMP') {
+          center.innerHTML = g.highestBidder === mySeat
+            ? `<div>اختر نوع الطرنيب:</div><div class="action-grid">
+                <button onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♠'})">♠ بستوني</button>
+                <button onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♥'})">♥ كبة</button>
+                <button onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♣'})">♣ سباتي</button>
+                <button onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♦'})">♦ ديناري</button>
+               </div>`
+            : `<p>بانتظار تسمية الطرنيب...</p>`;
+        } else if (g.phase === 'PLAYING') {
+          center.innerHTML = `<div class="trick-row">${g.trick.map(t => cardHTML(t.card, t.daqqa ? 'daqqa-glow' : '')).join('')}</div>`;
+          if (g.daqqaAvailable && g.turn === mySeat) {
+            daqqaBar.innerHTML = `<button class="dark" style="width:auto;padding:6px 14px;" onclick="daqqaArmed=!daqqaArmed;renderGame()">${daqqaArmed ? '👊 الدقّة مفعّلة (العب ورقتك)' : '👊 تفعيل الدقّة (طلب نوع)'}</button>`;
+          }
+        }
+      } else {
+        // تريكس
+        if (g.phase === 'CHOOSE_CONTRACT') {
+          const map = { king: 'شيخ الكبة', queens: 'البنات', diamonds: 'الديناري', collections: 'اللطوش', trix: 'تريكس' };
+          center.innerHTML = g.kingdomOwner === mySeat
+            ? `<div>اختر طلب مملكتك (ورقك ظاهر بالأسفل):</div><div class="action-grid">` +
+              Object.keys(map).filter(k => !g.usedContracts.includes(k)).map(k =>
+                `<button onclick="sendAction({type:'CHOOSE_CONTRACT',contract:'${k}'})">${map[k]}</button>`
+              ).join('') + `</div>`
+            : `<p>بانتظار اختيار الطلب...</p>`;
+        } else if (g.phase === 'PLAYING') {
+          if (g.currentContract === 'trix') {
+            center.innerHTML = `<div style="font-size:13px;">طاولة التريكس (البناء حول J):</div>` +
+              Object.keys(g.trixTable).map(s => `<div>${s}: ${g.trixTable[s].length ? g.trixTable[s].length + ' ورقات' : '—'}</div>`).join('') +
+              (g.turn === mySeat ? `<button class="dark" style="width:auto;margin-top:6px;" onclick="sendAction({type:'PASS_TRIX'})">باس (تمرير الدور)</button>` : '');
+          } else {
+            center.innerHTML = `<div class="trick-row">${g.trick.map(t => cardHTML(t.card)).join('')}</div>`;
+          }
+        }
+      }
+
+      // عرض ورق اللاعب دائماً بالأسفل
+      const handEl = document.getElementById('handArea');
+      handEl.innerHTML = (g.myHand || []).map(c => {
+        const isRed = c.s === '♥' || c.s === '♦';
+        return `<div class="play-card ${isRed ? 'red' : ''}" onclick="playCard('${c.id}')">${c.r}<span>${c.s}</span></div>`;
+      }).join('');
+    }
+
+    function playCard(cardId) {
+      if (!state || !state.gameState || state.gameState.phase !== 'PLAYING') return;
+      sendAction({ type: 'PLAY_CARD', cardId, daqqa: daqqaArmed });
+      daqqaArmed = false;
+    }
+  </script>
+</body>
+</html>

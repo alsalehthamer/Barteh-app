@@ -1,0 +1,301 @@
+const SUITS = ['♠', '♥', '♣', '♦'];
+const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+
+class Tarneeb61Engine {
+  constructor(onUpdate) {
+    this.onUpdate = onUpdate;
+    this.scores = { teamA: 0, teamB: 0 }; // teamA: 0 & 2 | teamB: 1 & 3
+    this.dealer = 1; // يتبادل كل جولة
+    this.round = 1;
+    this.winner = null;
+    this.resetRound();
+  }
+
+  resetRound() {
+    this.phase = 'DEAL_CHOICE'; // DEAL_CHOICE | BIDDING | TRUMP | PLAYING | ROUND_END | GAME_OVER
+    this.hands = [[], [], [], []];
+    this.requester = (this.dealer + 1) % 4;
+    this.turn = this.requester;
+    this.highestBid = 0;
+    this.highestBidder = -1;
+    this.passed = [false, false, false, false];
+    this.partnerSignals = {};
+    this.trump = null;
+    this.trick = [];
+    this.leadSuit = null;
+    this.tricksWon = { teamA: 0, teamB: 0 };
+    this.daqqaUsed = [false, false, false, false];
+    this.activeDaqqa = null; // { seat, suit }
+    this.lastRoundSummary = '';
+  }
+
+  createDeck() {
+    const deck = [];
+    for (const s of SUITS) {
+      for (let i = 0; i < RANKS.length; i++) {
+        deck.push({ s, r: RANKS[i], v: i, id: `${RANKS[i]}${s}` });
+      }
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    return deck;
+  }
+
+  sortHand(hand) {
+    const suitOrder = { '♠': 0, '♥': 1, '♣': 2, '♦': 3 };
+    return hand.sort((a, b) => suitOrder[a.s] - suitOrder[b.s] || b.v - a.v);
+  }
+
+  handleAction(seat, action) {
+    if (this.phase === 'GAME_OVER') return;
+
+    if (action.type === 'DEAL_CHOICE' && this.phase === 'DEAL_CHOICE' && seat === this.requester) {
+      this.deal(action.style || 'top');
+      this.onUpdate();
+      return;
+    }
+
+    if (action.type === 'BID' && this.phase === 'BIDDING' && seat === this.turn) {
+      const val = Number(action.value);
+      if (val === 61 && this.highestBid === 0) {
+        this.highestBid = 61;
+        this.highestBidder = seat;
+        this.phase = 'TRUMP';
+        this.turn = seat;
+        this.onUpdate();
+        return;
+      }
+      if (val >= 7 && val <= 13 && val > this.highestBid) {
+        this.highestBid = val;
+        this.highestBidder = seat;
+        if (val === 13) {
+          this.phase = 'TRUMP';
+          this.turn = seat;
+        } else {
+          this.advanceBidding();
+        }
+        this.onUpdate();
+      }
+      return;
+    }
+
+    if (action.type === 'PASS_BID' && this.phase === 'BIDDING' && seat === this.turn) {
+      this.passed[seat] = true;
+      if (action.signal) this.partnerSignals[seat] = action.signal;
+      this.advanceBidding();
+      this.onUpdate();
+      return;
+    }
+
+    if (action.type === 'CHOOSE_TRUMP' && this.phase === 'TRUMP' && seat === this.highestBidder) {
+      if (SUITS.includes(action.suit)) {
+        this.trump = action.suit;
+        this.phase = 'PLAYING';
+        this.turn = this.highestBidder;
+        this.onUpdate();
+      }
+      return;
+    }
+
+    if (action.type === 'PLAY_CARD' && this.phase === 'PLAYING' && seat === this.turn) {
+      const hand = this.hands[seat];
+      const idx = hand.findIndex(c => c.id === action.cardId);
+      if (idx === -1) return;
+      const card = hand[idx];
+      if (!this.isCardLegal(seat, card)) return;
+
+      if (action.daqqa && !this.daqqaUsed[seat]) {
+        this.daqqaUsed[seat] = true;
+        this.activeDaqqa = { seat, suit: card.s };
+      }
+
+      hand.splice(idx, 1);
+      if (this.trick.length === 0) this.leadSuit = card.s;
+      this.trick.push({ seat, card, daqqa: !!(action.daqqa && this.activeDaqqa && this.activeDaqqa.seat === seat && this.activeDaqqa.suit === card.s) });
+
+      if (this.trick.length === 4) {
+        this.resolveTrick();
+      } else {
+        this.turn = (this.turn + 1) % 4;
+      }
+      this.onUpdate();
+      return;
+    }
+
+    if (action.type === 'NEXT_ROUND' && this.phase === 'ROUND_END') {
+      this.dealer = (this.dealer + 1) % 4;
+      this.round++;
+      this.resetRound();
+      this.onUpdate();
+    }
+  }
+
+  deal(style) {
+    const d = this.createDeck();
+    const order = [(this.dealer + 1) % 4, (this.dealer + 3) % 4, (this.dealer + 2) % 4, this.dealer];
+    let chunks = [d.slice(0, 13), d.slice(13, 26), d.slice(26, 39), d.slice(39, 52)];
+
+    if (style === 'bottom') chunks.reverse();
+    else if (style === 'qoloub') chunks = [chunks[1], chunks[2], chunks[0], chunks[3]];
+    else if (style === 'fatta') {
+      const fOrder = [(this.dealer + 1) % 4, (this.dealer + 2) % 4, (this.dealer + 3) % 4, this.dealer];
+      fOrder.forEach((p, i) => (this.hands[p] = this.sortHand(chunks[i])));
+      this.phase = 'BIDDING';
+      this.turn = this.requester;
+      return;
+    } else if (style === 'alt') {
+      chunks = [[], [], [], []];
+      let l = 0, r = 51, t = 0;
+      while (l <= r) {
+        chunks[t % 4].push(t % 2 === 0 ? d[l++] : d[r--]);
+        t++;
+      }
+    }
+    order.forEach((p, i) => (this.hands[p] = this.sortHand(chunks[i])));
+    this.phase = 'BIDDING';
+    this.turn = this.requester;
+  }
+
+  advanceBidding() {
+    const active = [0, 1, 2, 3].filter(i => !this.passed[i]);
+    if (active.length === 1 && this.highestBidder !== -1) {
+      this.phase = 'TRUMP';
+      this.turn = this.highestBidder;
+      return;
+    }
+    if (active.length === 0) {
+      // الكل مرّر: إعادة توزيع
+      this.dealer = (this.dealer + 1) % 4;
+      this.resetRound();
+      return;
+    }
+    let next = (this.turn + 1) % 4;
+    while (this.passed[next]) next = (next + 1) % 4;
+    this.turn = next;
+  }
+
+  isCardLegal(seat, card) {
+    if (!this.leadSuit) return true;
+    const hasLead = this.hands[seat].some(c => c.s === this.leadSuit);
+    return !hasLead || card.s === this.leadSuit;
+  }
+
+  resolveTrick() {
+    let best = this.trick[0];
+    for (let i = 1; i < 4; i++) {
+      const cur = this.trick[i];
+      const curIsTrump = cur.card.s === this.trump;
+      const bestIsTrump = best.card.s === this.trump;
+      if (curIsTrump && !bestIsTrump) best = cur;
+      else if (curIsTrump && bestIsTrump && cur.card.v > best.card.v) best = cur;
+      else if (!curIsTrump && !bestIsTrump && cur.card.s === this.leadSuit && cur.card.v > best.card.v) best = cur;
+    }
+    const winTeam = (best.seat % 2 === 0) ? 'teamA' : 'teamB';
+    this.tricksWon[winTeam]++;
+    this.turn = best.seat;
+
+    setTimeout(() => {
+      this.trick = [];
+      this.leadSuit = null;
+      if (this.hands[0].length === 0) {
+        this.finishRound();
+      }
+      this.onUpdate();
+    }, 1100);
+  }
+
+  finishRound() {
+    const buyerTeam = (this.highestBidder % 2 === 0) ? 'teamA' : 'teamB';
+    const oppTeam = buyerTeam === 'teamA' ? 'teamB' : 'teamA';
+    const bTricks = this.tricksWon[buyerTeam];
+    const oTricks = this.tricksWon[oppTeam];
+
+    if (this.highestBid === 61) {
+      this.scores[buyerTeam] += bTricks === 13 ? 61 : -61;
+      this.lastRoundSummary = bTricks === 13 ? 'نجح طلب 61 (+61 نقطة)!' : 'انكسر طلب 61 (-61 نقطة)!';
+    } else if (bTricks === 13) {
+      this.scores[buyerTeam] += 20;
+      this.lastRoundSummary = 'كبوت! (+20 نقطة للفريق المشتري)';
+    } else if (bTricks >= this.highestBid) {
+      this.scores[buyerTeam] += bTricks;
+      this.lastRoundSummary = `نجح الشراء (+${bTricks} نقطة للفريق المشتري)`;
+    } else {
+      this.scores[buyerTeam] -= this.highestBid;
+      this.scores[oppTeam] += oTricks;
+      this.lastRoundSummary = `انكسر الشراء (-${this.highestBid} للمشتري و +${oTricks} للخصم)`;
+    }
+
+    if (this.scores.teamA >= 61 || this.scores.teamB >= 61) {
+      this.phase = 'GAME_OVER';
+      this.winner = this.scores.teamA >= 61 ? 'الفريق الأول (مقعد 1 و 3)' : 'الفريق الثاني (مقعد 2 و 4)';
+    } else {
+      this.phase = 'ROUND_END';
+    }
+  }
+
+  // حركة البوت الذكي
+  playBotTurn(seat) {
+    if (this.phase === 'DEAL_CHOICE' && seat === this.requester) {
+      const styles = ['top', 'bottom', 'qoloub', 'fatta', 'alt'];
+      this.handleAction(seat, { type: 'DEAL_CHOICE', style: styles[Math.floor(Math.random() * styles.length)] });
+      return;
+    }
+    if (this.phase === 'BIDDING' && seat === this.turn) {
+      const highCards = this.hands[seat].filter(c => c.v >= 10).length;
+      const desired = highCards >= 6 ? 9 : highCards >= 4 ? 8 : highCards >= 3 ? 7 : 0;
+      if (desired > this.highestBid && desired >= 7) {
+        this.handleAction(seat, { type: 'BID', value: Math.max(7, this.highestBid + 1) });
+      } else {
+        const sig = highCards >= 4 ? 'جيد جداً' : highCards >= 2 ? 'جيد' : 'سيئ';
+        this.handleAction(seat, { type: 'PASS_BID', signal: sig });
+      }
+      return;
+    }
+    if (this.phase === 'TRUMP' && seat === this.highestBidder) {
+      const counts = { '♠': 0, '♥': 0, '♣': 0, '♦': 0 };
+      this.hands[seat].forEach(c => counts[c.s]++);
+      const bestSuit = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+      this.handleAction(seat, { type: 'CHOOSE_TRUMP', suit: bestSuit });
+      return;
+    }
+    if (this.phase === 'PLAYING' && seat === this.turn && this.trick.length < 4) {
+      const legal = this.hands[seat].filter(c => this.isCardLegal(seat, c));
+      if (!legal.length) return;
+      // احترام دقّة الشريك عند القيادة
+      let chosen = legal[0];
+      const partner = (seat + 2) % 4;
+      if (this.trick.length === 0 && this.activeDaqqa && this.activeDaqqa.seat === partner) {
+        const requested = legal.find(c => c.s === this.activeDaqqa.suit);
+        if (requested) chosen = requested;
+      }
+      this.handleAction(seat, { type: 'PLAY_CARD', cardId: chosen.id });
+    }
+  }
+
+  getPublicState(seat) {
+    return {
+      game: 'tarneeb61',
+      phase: this.phase,
+      round: this.round,
+      dealer: this.dealer,
+      requester: this.requester,
+      turn: this.turn,
+      scores: this.scores,
+      highestBid: this.highestBid,
+      highestBidder: this.highestBidder,
+      partnerSignals: this.partnerSignals,
+      trump: this.trump,
+      trick: this.trick,
+      tricksWon: this.tricksWon,
+      daqqaAvailable: !this.daqqaUsed[seat],
+      activeDaqqa: this.activeDaqqa,
+      lastRoundSummary: this.lastRoundSummary,
+      winner: this.winner,
+      myHand: this.hands[seat] || []
+    };
+  }
+}
+
+module.exports = Tarneeb61Engine;
