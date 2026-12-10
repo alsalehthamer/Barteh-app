@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#06281c" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <title>برتيه | جلسة الشدة الفاخرة أونلاين</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --felt-center: #116242;
+      --felt-mid: #0a422c;
+      --felt-edge: #041d13;
+      --gold: #f5c542;
+      --gold-dark: #b8860b;
+      --wood: #3b2314;
+      --wood-light: #5c3720;
+      --glass: rgba(8, 25, 18, 0.72);
+      --glass-border: rgba(245, 197, 66, 0.28);
+      --red-suit: #c81e1e;
+      --black-suit: #111827;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%;
+      font-family: 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse at 50% 38%, rgba(25, 135, 84, 0.35) 0%, transparent 65%),
+        radial-gradient(circle at center, var(--felt-center) 0%, var(--felt-mid) 58%, var(--felt-edge) 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* نسيج جوخ خفيف */
+    body::before {
+      content: "";
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      opacity: 0.06;
+      background-image: radial-gradient(#ffffff 0.7px, transparent 0.7px);
+      background-size: 8px 8px;
+    }
+
+    .app-shell {
+      position: relative; z-index: 1;
+      max-width: 480px; width: 100%; min-height: 100dvh;
+      margin: 0 auto; padding: 8px 10px 10px;
+      display: flex; flex-direction: column;
+    }
+    .hidden { display: none !important; }
+
+    /* ===== شريط إعادة الاتصال ===== */
+    .reconnect-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+      background: linear-gradient(90deg, #b91c1c, #dc2626);
+      color: #fff; text-align: center; padding: 8px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    }
+
+    /* ===== شاشة البداية الفاخرة ===== */
+    .brand-header { text-align: center; margin: 6px 0 10px; }
+    .brand-logo {
+      width: 78px; height: 78px; margin: 0 auto 6px;
+      filter: drop-shadow(0 6px 14px rgba(0,0,0,0.55));
+    }
+    .brand-title {
+      margin: 0; font-size: 30px; font-weight: 900; letter-spacing: 0.5px;
+      background: linear-gradient(180deg, #fff3c4 0%, #f5c542 55%, #c98a12 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.6));
+    }
+    .brand-sub { margin: 2px 0 0; font-size: 13px; color: #cbd5e1; }
+
+    .luxe-card {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 20px; padding: 16px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: rgba(0,0,0,0.35); padding: 4px; border-radius: 14px; margin-bottom: 12px;
+    }
+    .tab-btn {
+      background: transparent; color: #cbd5e1; border: none; padding: 9px;
+      border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #f5c542, #d97706); color: #111827;
+      box-shadow: 0 3px 10px rgba(245, 197, 66, 0.35);
+    }
+
+    .field-label { font-size: 12px; color: #fde68a; margin: 8px 2px 4px; display: block; font-weight: 700; }
+    input, select {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(15, 23, 42, 0.85); color: #fff;
+      font-size: 15px; font-weight: 600; outline: none; transition: 0.2s;
+    }
+    input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245,197,66,0.2); }
+
+    .btn {
+      width: 100%; padding: 12px 14px; margin-top: 8px; border-radius: 13px;
+      border: none; font-size: 15px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-gold { background: linear-gradient(135deg, #fde047, #eab308, #ca8a04); color: #111827; box-shadow: 0 4px 14px rgba(234,179,8,0.35); }
+    .btn-emerald { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; box-shadow: 0 4px 14px rgba(34,197,94,0.3); }
+    .btn-sky { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff; }
+    .btn-dark { background: rgba(30, 41, 59, 0.9); color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); }
+
+    .invite-banner {
+      background: linear-gradient(135deg, rgba(34,197,94,0.25), rgba(16,185,129,0.15));
+      border: 1.5px solid #4ade80; border-radius: 14px; padding: 10px 12px;
+      text-align: center; font-size: 13px; margin-bottom: 10px;
+    }
+
+    /* ===== شريط الأدوات العلوي ===== */
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 5px;
+      background: rgba(4, 18, 12, 0.8); border: 1px solid var(--glass-border);
+      padding: 6px 8px; border-radius: 14px; margin-bottom: 6px;
+    }
+    .badge-info { font-size: 12px; font-weight: 700; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tools-group { display: flex; gap: 4px; flex-shrink: 0; }
+    .chip-btn {
+      padding: 5px 8px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(30, 41, 59, 0.85); color: #e2e8f0;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .chip-btn.on { background: rgba(21, 128, 61, 0.85); border-color: #4ade80; color: #fff; }
+
+    /* ===== لوحة النتائج ===== */
+    .scoreboard {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 6px;
+    }
+    .scoreboard.four { grid-template-columns: repeat(4, 1fr); text-align: center; }
+    .score-pill {
+      background: rgba(5, 22, 15, 0.78); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px; padding: 5px 8px; font-size: 11px; transition: 0.2s;
+    }
+    .score-pill.active {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(245,197,66,0.22), rgba(15,23,42,0.7));
+      box-shadow: 0 0 12px rgba(245,197,66,0.25);
+    }
+    .score-num { font-size: 15px; font-weight: 900; color: var(--gold); }
+
+    /* ===== شريط مؤقت الدور ===== */
+    .timer-track {
+      height: 4px; width: 100%; background: rgba(255,255,255,0.12);
+      border-radius: 4px; overflow: hidden; margin-bottom: 6px;
+    }
+    .timer-fill {
+      height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #f5c542);
+      transition: width 0.25s linear;
+    }
+    .timer-fill.urgent { background: linear-gradient(90deg, #ef4444, #f97316); }
+
+    /* ===== طاولة اللعب الملكية ===== */
+    .felt-table {
+      flex: 1; min-height: 215px;
+      border-radius: 24px; padding: 10px 8px;
+      background:
+        radial-gradient(ellipse at center, rgba(22, 138, 86, 0.55) 0%, rgba(8, 63, 40, 0.85) 75%, rgba(4, 34, 21, 0.95) 100%);
+      border: 3px solid var(--wood-light);
+      box-shadow:
+        inset 0 0 0 2px rgba(245, 197, 66, 0.35),
+        inset 0 12px 30px rgba(0,0,0,0.45),
+        0 10px 24px rgba(0,0,0,0.45);
+      display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; overflow: hidden;
+    }
+    .felt-watermark {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      font-size: 46px; font-weight: 900; color: rgba(245, 197, 66, 0.06);
+      pointer-events: none; user-select: none; letter-spacing: 3px;
+    }
+
+    .opponents-top { display: flex; justify-content: center; margin-bottom: 2px; position: relative; z-index: 2; }
+    .opponents-sides {
+      display: flex; justify-content: space-between; align-items: center;
+      position: relative; z-index: 2; gap: 6px; flex: 1;
+    }
+    .player-node {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      min-width: 64px; position: relative;
+    }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 2px solid rgba(255,255,255,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 900; color: #fde68a;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.45); transition: 0.25s;
+    }
+    .player-node.active .avatar {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.35), 0 0 16px rgba(245, 197, 66, 0.65);
+      transform: scale(1.08);
+    }
+    .p-name {
+      font-size: 11px; font-weight: 700; background: rgba(0,0,0,0.55);
+      padding: 1px 7px; border-radius: 8px; max-width: 78px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .p-bubble {
+      position: absolute; top: -22px; background: #fef08a; color: #111827;
+      font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 10px;
+      white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+
+    .center-stage {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; position: relative; z-index: 2; padding: 4px;
+    }
+
+    /* ===== ورق اللعب الاحترافي ===== */
+    .trick-row { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+    .trick-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .trick-owner { font-size: 10px; color: #e2e8f0; background: rgba(0,0,0,0.5); padding: 1px 6px; border-radius: 6px; }
+
+    .p-card {
+      width: 48px; height: 70px; border-radius: 9px;
+      background: linear-gradient(160deg, #ffffff 0%, #f8fafc 70%, #e2e8f0 100%);
+      color: var(--black-suit);
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.42), inset 0 0 0 1px rgba(255,255,255,0.9);
+      position: relative; user-select: none;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.16s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+    .p-card.red { color: var(--red-suit); }
+    .p-card .tl {
+      position: absolute; top: 3px; left: 4px; font-size: 11px; font-weight: 900; line-height: 1;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .p-card .mid { font-size: 23px; line-height: 1; }
+    .p-card .br {
+      position: absolute; bottom: 3px; right: 4px; font-size: 10px; font-weight: 900; line-height: 1;
+      transform: rotate(180deg);
+    }
+    .p-card.played-anim { animation: cardFlyIn 0.26s cubic-bezier(0.2, 0.85, 0.3, 1.15); }
+    @keyframes cardFlyIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.8); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .p-card.daqqa-glow {
+      box-shadow: 0 0 0 2.5px #f5c542, 0 0 18px rgba(245, 197, 66, 0.9);
+    }
+    .daqqa-tag {
+      position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+      background: #f59e0b; color: #111; font-size: 9px; font-weight: 900;
+      padding: 1px 5px; border-radius: 6px; white-space: nowrap;
+    }
+
+    /* ===== يد اللاعب (صفّين متناسقين للموبايل) ===== */
+    .hand-dock {
+      margin-top: 7px; padding: 6px 4px 4px;
+      background: rgba(4, 18, 12, 0.55); border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .hand-row { display: flex; justify-content: center; gap: 4px; margin-bottom: 4px; }
+    .hand-row:last-child { margin-bottom: 0; }
+    .hand-card { cursor: pointer; }
+    .hand-card.playable {
+      transform: translateY(-4px);
+      box-shadow: 0 6px 14px rgba(245, 197, 66, 0.35), 0 0 0 1.5px rgba(245, 197, 66, 0.85);
+    }
+    .hand-card.playable:active { transform: translateY(-10px) scale(1.04); }
+    .hand-card.dimmed { opacity: 0.42; filter: grayscale(35%); transform: translateY(2px); cursor: not-allowed; }
+
+    /* ===== أزرار المزايدة والطلبات ===== */
+    .action-panel {
+      background: rgba(5, 22, 15, 0.86); border: 1px solid var(--glass-border);
+      border-radius: 14px; padding: 8px; width: 100%; max-width: 310px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+    .action-title { font-size: 12px; font-weight: 800; color: #fde68a; margin-bottom: 6px; }
+    .action-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+    .action-grid.three { grid-template-columns: repeat(3, 1fr); }
+    .act-btn {
+      padding: 7px 6px; border-radius: 10px; border: none; font-size: 12px; font-weight: 800;
+      background: linear-gradient(135deg, #fbbf24, #d97706); color: #111827; cursor: pointer;
+    }
+    .act-btn.dark { background: #1e293b; color: #f8fafc; border: 1px solid rgba(255,255,255,0.18); }
+    .act-btn.ok { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; }
+
+    /* ===== طاولة تريكس العمودية ===== */
+    .trix-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: 100%; }
+    .trix-col {
+      background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px; padding: 6px 4px; text-align: center; font-size: 12px;
+    }
+    .trix-col .suit-h { font-size: 18px; font-weight: 900; }
+    .trix-col .suit-h.red { color: #f87171; }
+
+    /* ===== الدردشة واضغط وتحدث ===== */
+    .chat-dock {
+      background: rgba(4, 18, 12, 0.8); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px; padding: 7px; margin-top: 6px;
+    }
+    .chat-log { max-height: 62px; overflow-y: auto; font-size: 11.5px; margin-bottom: 5px; line-height: 1.5; }
+    .voice-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(56,189,248,0.2); border: 1px solid #38bdf8;
+      padding: 1px 7px; border-radius: 8px; cursor: pointer;
+    }
+    .quick-row { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; }
+    .quick-row button {
+      padding: 4px 9px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.12);
+      background: #1e293b; color: #f8fafc; font-size: 11.5px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .ptt-row { display: flex; gap: 6px; margin-top: 4px; }
+    .ptt-btn {
+      flex: 1; padding: 8px; border-radius: 10px; border: none; font-size: 12.5px; font-weight: 800;
+      background: linear-gradient(135deg, #0ea5e9, #0369a1); color: #fff;
+      user-select: none; -webkit-user-select: none; touch-action: none; cursor: pointer;
+    }
+    .ptt-btn.recording { background: linear-gradient(135deg, #ef4444, #b91c1c); animation: pulse 0.8s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; } }
+    .free-row { display: flex; gap: 5px; margin-top: 5px; }
+    .free-row input { padding: 7px 10px; font-size: 12.5px; border-radius: 10px; }
+    .free-row button { width: 66px; margin: 0; padding: 7px; font-size: 12.5px; border-radius: 10px; }
+
+    /* ===== نافذة منبثقة (آخر لطشة / الخصوصية) ===== */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.68); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      background: #082318; border: 1.5px solid var(--gold); border-radius: 18px;
+      padding: 16px; max-width: 380px; width: 100%; text-align: center;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.6);
+    }
+        .rules-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 10px; }
+    .rules-tab { padding: 7px 4px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.16); background: #0f172a; color: #cbd5e1; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+    .rules-tab.active { background: linear-gradient(135deg, #f5c542, #d97706); color: #111827; border-color: #fde047; }
+    .rules-body { text-align: right; max-height: 55vh; overflow-y: auto; font-size: 12.5px; line-height: 1.75; color: #e2e8f0; padding-left: 4px; }
+    .rules-body ul { margin: 6px 0; padding-right: 18px; }
+    .rules-body li { margin-bottom: 5px; }
+    .rules-body b { color: #fde68a; }
+    .footer-links { text-align: center; margin-top: 10px; font-size: 11.5px; color: #94a3b8; }
+    .footer-links a { color: #fde68a; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div id="reconnectBar" class="reconnect-bar hidden">⚠️ انقطع الاتصال... جاري إعادة الاتصال التلقائي بالخادم</div>
+
+  <!-- ===== 1. شاشة البداية ===== -->
+  <div id="lobbyScreen" class="app-shell">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;">
+      <div style="display:flex;gap:5px;">
+        <button id="lobbySfxBtn" class="chip-btn on" onclick="toggleSfx()">🔔 مؤثرات</button>
+        <button class="chip-btn" onclick="openRules('t41')">📜 القوانين</button>
+      </div>
+      <button id="lobbyMusicBtn" class="chip-btn" onclick="toggleMusic()">🎵 موسيقى: متوقفة</button>
+    </div>
+
+    <div class="brand-header">
+      <!-- شعار SVG فاخر لتطبيق برتيه -->
+      <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="50%" stop-color="#f5c542"/>
+            <stop offset="100%" stop-color="#b45309"/>
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r="46" fill="#062c1d" stroke="url(#gGold)" stroke-width="4"/>
+        <g transform="rotate(-14 42 54)">
+          <rect x="24" y="24" width="34" height="48" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="33" y="40" font-size="14" font-weight="900" fill="#111827">A</text>
+          <text x="36" y="60" font-size="22" fill="#111827">♠</text>
+        </g>
+        <g transform="rotate(12 58 54)">
+          <rect x="42" y="24" width="34" height="48" rx="6" fill="#ffffff" stroke="url(#gGold)" stroke-width="2"/>
+          <text x="51" y="40" font-size="14" font-weight="900" fill="#c81e1e">K</text>
+          <text x="53" y="60" font-size="22" fill="#c81e1e">♥</text>
+        </g>
+      </svg>
+      <h1 class="brand-title">برتيه</h1>
+      <p class="brand-sub">طرنيب 61 • تريكس • الواحد وأربعين (41) أونلاين</p>
+    </div>
+
+    <div class="luxe-card">
+      <div id="inviteBanner" class="invite-banner hidden"></div>
+
+      <label class="field-label">اسمك على الطاولة</label>
+      <input id="playerName" placeholder="اكتب اسمك هنا" maxlength="16" />
+
+      <div id="directJoinBox" class="hidden" style="margin-top:8px;">
+        <button class="btn btn-emerald" onclick="joinRoom()">🚀 دخول مباشر إلى الغرفة الآن</button>
+      </div>
+
+      <div class="tabs" style="margin-top:12px;">
+        <button id="tabCreate" class="tab-btn active" onclick="switchTab('create')">إنشاء غرفة</button>
+        <button id="tabJoin" class="tab-btn" onclick="switchTab('join')">انضمام برمز</button>
+      </div>
+
+      <div id="panelCreate">
+        <label class="field-label">اختر اللعبة</label>
+        <select id="gameSelect">
+          <option value="tarneeb61">طرنيب 61 (شراكة • دقّة • فتّة وقلوب)</option>
+          <option value="trix">تريكس (4 ممالك • 5 طلبات)</option>
+          <option value="tarneeb41_team">الواحد وأربعين 41 (شراكة • قطع وكشف 4 ورقات)</option>
+          <option value="tarneeb41_solo">الواحد وأربعين 41 (فردي • قطع وكشف 4 ورقات)</option>
+        </select>
+        <button class="btn btn-gold" onclick="createRoom(true)">👑 غرفة أصدقاء خاصة (دردشة حرة + صوت)</button>
+        <button class="btn btn-sky" onclick="createRoom(false)">🌍 غرفة عامة (عبارات سريعة + صوت)</button>
+      </div>
+
+      <div id="panelJoin" class="hidden">
+        <label class="field-label">رمز الغرفة</label>
+        <input id="joinCode" placeholder="مثال: RPALE" style="text-transform:uppercase;text-align:center;letter-spacing:3px;font-size:18px;" />
+        <button class="btn btn-emerald" onclick="joinRoom()">🎯 انضمام للطاولة</button>
+      </div>
+    </div>
+
+    <div class="footer-links">
+      الإصدار 5.0 الكامل (3 ألعاب + قائمة القوانين) • <a href="/privacy.html" target="_blank">سياسة الخصوصية</a>
+    </div>
+  </div>
+
+  <!-- ===== 2. شاشة الانتظار ===== -->
+  <div id="waitScreen" class="app-shell hidden">
+    <div class="brand-header" style="margin-top:14px;">
+      <h2 id="waitTitle" class="brand-title" style="font-size:24px;">غرفة برتيه</h2>
+    </div>
+    <div class="luxe-card">
+      <div style="text-align:center;margin-bottom:10px;">
+        <div style="font-size:12px;color:#cbd5e1;">رمز الغرفة</div>
+        <div id="roomCodeBadge" style="font-size:32px;font-weight:900;letter-spacing:5px;color:#fde047;"></div>
+      </div>
+      <button class="btn btn-sky" onclick="copyInviteLink()">🔗 مشاركة رابط الدخول المباشر</button>
+      <button class="btn btn-dark" onclick="copyCode()">📋 نسخ الرمز فقط</button>
+
+      <div id="waitSeats" style="margin:14px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+
+      <button class="btn btn-emerald" onclick="startWithBots()">▶️ ابدأ اللعب الآن (إكمال المقاعد بالبوتات)</button>
+    </div>
+  </div>
+
+  <!-- ===== 3. شاشة الطاولة ===== -->
+  <div id="gameScreen" class="app-shell hidden">
+    <div class="top-bar">
+      <span id="infoText" class="badge-info">جولة 1</span>
+      <div class="tools-group">
+        <button class="chip-btn" onclick="openRules()" title="قوانين اللعبة">📜</button>
+        <button class="chip-btn" onclick="openLastTrick()" title="آخر لطشة">👁️</button>
+        <button class="chip-btn" onclick="copyInviteLink()" title="رابط الدعوة">🔗</button>
+        <button id="voiceMuteBtn" class="chip-btn on" onclick="toggleVoiceAutoPlay()" title="صوت اللاعبين">🔊</button>
+        <button id="gameSfxBtn" class="chip-btn on" onclick="toggleSfx()" title="مؤثرات اللعب">🔔</button>
+        <button id="gameMusicBtn" class="chip-btn" onclick="toggleMusic()" title="الموسيقى">🎵</button>
+      </div>
+    </div>
+
+    <div id="scoreboard" class="scoreboard"></div>
+
+    <div class="timer-track"><div id="timerFill" class="timer-fill"></div></div>
+
+    <div class="felt-table">
+      <div class="felt-watermark">برتيه</div>
+
+      <!-- المقعد المقابل (الشريك في طرنيب 61) -->
+      <div class="opponents-top" id="seatTop"></div>
+
+      <!-- اليمين + وسط الطاولة + اليسار -->
+      <div class="opponents-sides">
+        <div id="seatRight"></div>
+        <div class="center-stage" id="centerPanel"></div>
+        <div id="seatLeft"></div>
+      </div>
+
+      <!-- شريط الدقّة -->
+      <div style="text-align:center;position:relative;z-index:3;" id="daqqaBar"></div>
+    </div>
+
+    <!-- ورقك دائماً مكشوف بالأسفل بصفّين متناسقين -->
+    <div class="hand-dock" id="handArea"></div>
+
+    <!-- الدردشة واضغط وتحدث -->
+    <div class="chat-dock">
+      <div class="chat-log" id="chatLog"></div>
+      <div class="quick-row" id="quickRow"></div>
+      <div class="ptt-row">
+        <button id="pttBtn" class="ptt-btn"
+          onmousedown="startRecording(event)" onmouseup="stopRecording(event)" onmouseleave="stopRecording(event)"
+          ontouchstart="startRecording(event)" ontouchend="stopRecording(event)" ontouchcancel="stopRecording(event)">
+          🎙️ اضغط مطولاً للتحدث (حتى 6 ثوانٍ)
+        </button>
+      </div>
+      <div class="free-row hidden" id="freeChatRow">
+        <input id="chatInput" placeholder="اكتب رسالة لأصدقائك..." />
+        <button class="btn btn-gold" onclick="sendFreeChat()">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة مراجعة آخر لطشة -->
+  <div id="lastTrickModal" class="modal-backdrop hidden" onclick="closeLastTrick()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 style="margin:0 0 10px;color:#fde047;">👁️ آخر لطشة</h3>
+      <div id="lastTrickContent"></div>
+      <button class="btn btn-dark" style="margin-top:12px;" onclick="closeLastTrick()">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة قائمة القوانين الخاصة -->
+  <div id="rulesModal" class="modal-backdrop hidden" onclick="closeRules()">
+    <div class="modal-box" style="max-width:420px;" onclick="event.stopPropagation()">
+      <h3 style="margin:0 0 10px;color:#fde047;">📜 قوانين ألعاب برتيه</h3>
+      <div class="rules-tabs">
+        <button id="rt_t41" class="rules-tab active" onclick="showRuleTab('t41')">الواحد وأربعين 41</button>
+        <button id="rt_t61" class="rules-tab" onclick="showRuleTab('t61')">طرنيب 61</button>
+        <button id="rt_trix" class="rules-tab" onclick="showRuleTab('trix')">تريكس</button>
+      </div>
+      <div id="rulesBody" class="rules-body"></div>
+      <button class="btn btn-dark" style="margin-top:12px;" onclick="closeRules()">إغلاق</button>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    const socket = io();
+    let state = null;
+    let daqqaArmed = false;
+    let voiceAutoPlay = true;
+    let sfxOn = true;
+    let lastTurnNotified = -1;
+    let lastEventKey = '';
+    let timerInterval = null;
+
+    // معرف ثابت للجهاز لاستعادة المقعد عند انقطاع الإنترنت
+    let playerId = localStorage.getItem('barteh_pid');
+    if (!playerId) {
+      playerId = 'p_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('barteh_pid', playerId);
+    }
+
+    // استرجاع الاسم المحفوظ + فحص رابط الدعوة المباشر
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedName = localStorage.getItem('barteh_name');
+      document.getElementById('playerName').value = savedName || 'ثامر';
+
+      const params = new URLSearchParams(window.location.search);
+      const invitedRoom = params.get('room');
+      if (invitedRoom) {
+        const cleanCode = invitedRoom.trim().toUpperCase();
+        document.getElementById('joinCode').value = cleanCode;
+        const banner = document.getElementById('inviteBanner');
+        banner.innerHTML = `🎉 تمت دعوتك إلى غرفة <b>${cleanCode}</b> — اضغط دخول مباشر للجلوس على الطاولة!`;
+        banner.classList.remove('hidden');
+        document.getElementById('directJoinBox').classList.remove('hidden');
+      }
+    });
+
+    function switchTab(tab) {
+      document.getElementById('tabCreate').classList.toggle('active', tab === 'create');
+      document.getElementById('tabJoin').classList.toggle('active', tab === 'join');
+      document.getElementById('panelCreate').classList.toggle('hidden', tab !== 'create');
+      document.getElementById('panelJoin').classList.toggle('hidden', tab !== 'join');
+    }
+
+    function saveName() {
+      const n = document.getElementById('playerName').value.trim() || 'لاعب';
+      localStorage.setItem('barteh_name', n);
+      return n;
+    }
+
+    // ===== مراقبة الاتصال التلقائي =====
+    socket.on('disconnect', () => {
+      document.getElementById('reconnectBar').classList.remove('hidden');
+    });
+    socket.on('connect', () => {
+      document.getElementById('reconnectBar').classList.add('hidden');
+      if (state && state.code) {
+        socket.emit('join_room', { code: state.code, playerName: saveName(), playerId });
+      }
+    });
+
+    // ===== محرك الصوت والموسيقى الاحترافي (Web Audio API) =====
+    let audioCtx = null;
+    let musicOn = false;
+    let musicTimer = null;
+    let noteStep = 0;
+    const melody = [220, 261.63, 329.63, 293.66, 246.94, 293.66, 392.00, 329.63, 196.00, 246.94, 329.63, 261.63];
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSfx(type) {
+      if (!sfxOn) return;
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        if (type === 'card') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.06);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.08);
+        } else if (type === 'daqqa') {
+          // صوت دقّة خشبية مزدوجة واقعية
+          [0, 0.11].forEach(delay => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(155, now + delay);
+            osc.frequency.exponentialRampToValueAtTime(58, now + delay + 0.09);
+            gain.gain.setValueAtTime(0.45, now + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.11);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + delay); osc.stop(now + delay + 0.12);
+          });
+        } else if (type === 'turn') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(880, now + 0.07);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.23);
+        } else if (type === 'win') {
+          [523.25, 659.25, 783.99].forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.1, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.28);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.09); osc.stop(now + idx * 0.09 + 0.3);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function playSoftNote(freq) {
+      if (!audioCtx || !musicOn) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.038, now + 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 1.4);
+    }
+
+    function toggleMusic() {
+      ensureAudio();
+      musicOn = !musicOn;
+      if (musicOn) {
+        playSoftNote(melody[noteStep++ % melody.length]);
+        musicTimer = setInterval(() => playSoftNote(melody[noteStep++ % melody.length]), 1350);
+      } else {
+        clearInterval(musicTimer);
+      }
+      document.getElementById('lobbyMusicBtn').innerText = musicOn ? '🎵 موسيقى: شغالة' : '🎵 موسيقى: متوقفة';
+      document.getElementById('lobbyMusicBtn').classList.toggle('on', musicOn);
+      document.getElementById('gameMusicBtn').classList.toggle('on', musicOn);
+    }
+
+    function toggleSfx() {
+      sfxOn = !sfxOn;
+      document.getElementById('lobbySfxBtn').classList.toggle('on', sfxOn);
+      document.getElementById('gameSfxBtn').classList.toggle('on', sfxOn);
+      if (sfxOn) playSfx('card');
+    }
+
+    function toggleVoiceAutoPlay() {
+      voiceAutoPlay = !voiceAutoPlay;
+      const btn = document.getElementById('voiceMuteBtn');
+      btn.innerText = voiceAutoPlay ? '🔊' : '🔇';
+      btn.classList.toggle('on', voiceAutoPlay);
+    }
+
+    // ===== اضغط وتحدث =====
+    let mediaRecorder = null, audioChunks = [], recTimeout = null, isRecording = false;
+    async function startRecording(e) {
+      if (e) e.preventDefault();
+      if (isRecording || !state) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) audioChunks.push(ev.data); };
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          if (!audioChunks.length) return;
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64 = reader.result.split(',')[1];
+            if (base64 && base64.length > 500) {
+              socket.emit('voice_note', { code: state.code, audioBase64: base64, mimeType: blob.type });
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+        mediaRecorder.start();
+        isRecording = true;
+        const btn = document.getElementById('pttBtn');
+        btn.classList.add('recording');
+        btn.innerText = '🔴 جاري التسجيل... اترك الزر للإرسال';
+        recTimeout = setTimeout(() => stopRecording(), 6000);
+      } catch {
+        alert('لم يتم تفعيل الميكروفون. يمكنك مواصلة اللعب والدردشة الكتابية بشكل طبيعي.');
+      }
+    }
+    function stopRecording(e) {
+      if (e) e.preventDefault();
+      if (!isRecording) return;
+      isRecording = false;
+      clearTimeout(recTimeout);
+      const btn = document.getElementById('pttBtn');
+      btn.classList.remove('recording');
+      btn.innerText = '🎙️ اضغط مطولاً للتحدث (حتى 6 ثوانٍ)';
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    }
+    function playBase64Audio(b64, mime) {
+      new Audio(`data:${mime || 'audio/webm'};base64,${b64}`).play().catch(() => {});
+    }
+
+    // ===== أوامر الغرفة =====
+    function createRoom(isPrivate) {
+      ensureAudio();
+      socket.emit('create_room', {
+        gameId: document.getElementById('gameSelect').value,
+        playerName: saveName(),
+        isPrivate,
+        playerId
+      });
+    }
+    function joinRoom() {
+      ensureAudio();
+      socket.emit('join_room', {
+        code: document.getElementById('joinCode').value.trim(),
+        playerName: saveName(),
+        playerId
+      });
+    }
+    function startWithBots() { socket.emit('start_with_bots', { code: state.code }); }
+    function sendAction(action) { socket.emit('game_action', { code: state.code, action }); }
+    function sendQuick(i) { socket.emit('send_chat', { code: state.code, quickIndex: i }); }
+    function sendFreeChat() {
+      const inp = document.getElementById('chatInput');
+      if (inp.value.trim()) {
+        socket.emit('send_chat', { code: state.code, text: inp.value.trim() });
+        inp.value = '';
+      }
+    }
+    function copyInviteLink() {
+      const url = `${window.location.origin}/?room=${state.code}`;
+      if (navigator.share) {
+        navigator.share({ title: 'دعوة للعبة برتيه', text: 'تعال نلعب شدة على برتيه!', url }).catch(() => {
+          navigator.clipboard.writeText(url); alert('تم نسخ رابط الدعوة المباشر!');
+        });
+      } else {
+        navigator.clipboard.writeText(url); alert('تم نسخ رابط الدعوة المباشر!');
+      }
+    }
+    function copyCode() { navigator.clipboard.writeText(state.code); alert('تم نسخ الرمز: ' + state.code); }
+
+    // ===== مراجعة آخر لطشة =====
+    function openLastTrick() {
+      const lt = state && state.gameState && state.gameState.lastTrick;
+      const box = document.getElementById('lastTrickContent');
+      if (!lt) {
+        box.innerHTML = '<p style="color:#cbd5e1;font-size:13px;">لا توجد لطشة مكتملة بعد في هذه الجولة.</p>';
+      } else {
+        const names = state.seats.map((p, i) => p ? p.name : `مقعد ${i + 1}`);
+        box.innerHTML = `<div class="trick-row">${lt.cards.map(t =>
+          `<div class="trick-slot">${renderCardEl(t.card, '')}<span class="trick-owner">${names[t.seat]}</span></div>`
+        ).join('')}</div><p style="margin:10px 0 0;font-size:13px;color:#4ade80;">أكلها: <b>${names[lt.winnerSeat]}</b></p>`;
+      }
+      document.getElementById('lastTrickModal').classList.remove('hidden');
+    }
+    function closeLastTrick() { document.getElementById('lastTrickModal').classList.add('hidden'); }
+
+    const RULES_CONTENT = {
+      t41: `
+        <ul>
+          <li><b>نمط اللعب:</b> تُلعب <b>شراكة</b> (فريقان) أو <b>فردي</b> (كل لاعب لحاله)، والهدف الوصول إلى <b>41 نقطة</b>.</li>
+          <li><b>القطع وكشف الطرنيب:</b> يقوم أحد لاعبي الفريق الخصم بقطع الورق، وتُكشف الورقة السفلية من الجزء المرفوع لتكون <b>الطرنيب</b> وتبقى للموزّع.</li>
+          <li><b>التوزيع وكشف آخر 4 ورقات:</b> يوزّع الموزّع 3 ورقات لكل لاعب (12 ورقة)، ثم تُكشف الأوراق الـ 4 المتبقية (ورقة الطرنيب للموزّع + 3 ورقات للباقين) <b>لمرة واحدة فقط</b> قبل أن يأخذها كل لاعب في يده.</li>
+          <li><b>شروط إعادة الفتّة تلقائياً:</b>
+            <br>• إذا لم يحصل أي لاعب على <b>صور (J / Q / K)</b> أثناء الفتّ، تُعاد اللعبة تلقائياً.
+            <br>• إذا حصل أي لاعب على <b>أكثر من 9 ورقات</b> من الطرنيب المفتوح (أو من نوع واحد)، تُعاد اللعبة تلقائياً.
+          </li>
+          <li><b>المزايدة وشرط الـ 11 و"هل من مزيد؟":</b> يطلب كل لاعب من <b>2 إلى 13</b>. يجب أن يكون مجموع طلبات اللاعبين الأربعة <b>11 لطش على الأقل</b>. إذا كان المجموع أقل من 11، يسأل النظام الجميع <b>"هل من مزيد؟"</b>؛ فإن لم يزد أحد تُعاد الفتّة من جديد.</li>
+          <li><b>مضاعفة النقاط (×2):</b> أي طلب من <b>5 لطوش فما فوق</b> (من 5 إلى 13) يُضرب <b>في 2</b> سواء عند النجاح أو الكسر (مثلاً: طلب 7 ونجح = +14، طلب 12 وانكسر = -24).</li>
+        </ul>`,
+      t61: `
+        <ul>
+          <li><b>الشراكة والهدف:</b> فريقان متقابلان (1 و 3 ضد 2 و 4)، والفوز لأول فريق يصل إلى <b>61 نقطة</b>.</li>
+          <li><b>التوزيع الخماسي:</b> يختار اللاعب طريقة التوزيع (فوق، تحت، قلوب، فتّة، واحد فوق واحد تحت).</li>
+          <li><b>المزايدة وإشارات الشريك:</b> المزايدة من 7 إلى 13 أو <b>طلب 61</b>، مع إمكانية التمرير بإشارة للشريك (سيئ / جيد / جيد جداً).</li>
+          <li><b>الدقّة 👊:</b> متاحة مرة واحدة لكل لاعب في الجولة لطلب نوع معيّن من شريكه.</li>
+          <li><b>الحساب:</b> عند النجاح تُحسب اللطوش الفعلية، <b>الكبوت (13 لطش) = +20 نقطة</b>، وطلب 61 = +61 أو -61.</li>
+        </ul>`,
+      trix: `
+        <ul>
+          <li><b>الممالك الأربعة:</b> يملك كل لاعب مملكة يختار فيها <b>5 طلبات</b> بدون تكرار.</li>
+          <li><b>الطلبات السالبة:</b> شيخ الكبة (-75)، البنات (-25 لكل بنت)، الديناري (-10 لكل ورقة)، واللطوش (-15 لكل لطش).</li>
+          <li><b>طلب التريكس الموجب:</b> البناء حول الـ <b>J (الولد)</b> صعوداً ونزولاً؛ أول من ينهي ورقه يحصل على +200 ثم +150 ثم +100 ثم +50.</li>
+        </ul>`
+    };
+
+    function openRules(defaultTab) {
+      let tab = defaultTab;
+      if (!tab && state && state.gameState) {
+        tab = state.gameState.game === 'tarneeb41' ? 't41' : (state.gameState.game === 'tarneeb61' ? 't61' : 'trix');
+      }
+      showRuleTab(tab || 't41');
+      document.getElementById('rulesModal').classList.remove('hidden');
+    }
+    function closeRules() { document.getElementById('rulesModal').classList.add('hidden'); }
+    function showRuleTab(tab) {
+      ['t41', 't61', 'trix'].forEach(k => document.getElementById('rt_' + k).classList.toggle('active', k === tab));
+      document.getElementById('rulesBody').innerHTML = RULES_CONTENT[tab] || RULES_CONTENT.t41;
+    }
+
+    // ===== المؤقت البصري =====
+    function updateTimerBar() {
+      const fill = document.getElementById('timerFill');
+      if (!state || !state.turnDeadline) {
+        fill.style.width = '0%';
+        fill.classList.remove('urgent');
+        return;
+      }
+      const totalMs = (state.turnSeconds || 25) * 1000;
+      const left = Math.max(0, state.turnDeadline - Date.now());
+      const pct = Math.min(100, (left / totalMs) * 100);
+      fill.style.width = pct + '%';
+      fill.classList.toggle('urgent', left <= 6000);
+    }
+
+    // ===== استقبال الأحداث =====
+    socket.on('error_msg', alert);
+    socket.on('chat_msg', ({ sender, text }) => {
+      const log = document.getElementById('chatLog');
+      log.innerHTML += `<div><b style="color:#fde047;">${sender}:</b> ${text}</div>`;
+      log.scrollTop = log.scrollHeight;
+    });
+    socket.on('voice_note', ({ sender, audioBase64, mimeType }) => {
+      const log = document.getElementById('chatLog');
+      const div = document.createElement('div');
+      div.innerHTML = `<b style="color:#38bdf8;">${sender}:</b> <span class="voice-pill">🔊 رسالة صوتية</span>`;
+      div.querySelector('.voice-pill').onclick = () => playBase64Audio(audioBase64, mimeType);
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      if (voiceAutoPlay) playBase64Audio(audioBase64, mimeType);
+    });
+
+    socket.on('room_state', (s) => {
+      state = s;
+      if (!s.started) {
+        document.getElementById('lobbyScreen').classList.add('hidden');
+        document.getElementById('waitScreen').classList.remove('hidden');
+        document.getElementById('gameScreen').classList.add('hidden');
+        document.getElementById('waitTitle').innerText = s.gameName;
+        document.getElementById('roomCodeBadge').innerText = s.code;
+        document.getElementById('waitSeats').innerHTML = s.seats.map((p, i) => `
+          <div style="background:rgba(0,0,0,0.35);border:1px solid ${p ? '#4ade80' : 'rgba(255,255,255,0.1)'};padding:10px;border-radius:12px;text-align:center;">
+            <div style="font-size:11px;color:#94a3b8;">مقعد ${i + 1}</div>
+            <div style="font-weight:800;margin-top:2px;">${p ? p.name : 'فارغ...'}</div>
+          </div>`).join('');
+        return;
+      }
+
+      document.getElementById('lobbyScreen').classList.add('hidden');
+      document.getElementById('waitScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('freeChatRow').classList.toggle('hidden', !s.isPrivate);
+      document.getElementById('quickRow').innerHTML = s.quickChats.map((q, i) =>
+        `<button onclick="sendQuick(${i})">${q}</button>`
+      ).join('');
+
+      // تشغيل المؤثرات الصوتية عند الأحداث
+      const ev = s.gameState && s.gameState.lastEvent;
+      if (ev) {
+        const key = `${ev.type}_${ev.seat}_${ev.detail}_${s.gameState.trick ? s.gameState.trick.length : 0}`;
+        if (key !== lastEventKey) {
+          lastEventKey = key;
+          if (ev.type === 'daqqa') playSfx('daqqa');
+          else if (ev.type === 'card') playSfx('card');
+          else if (ev.type === 'trick_win') playSfx('win');
+        }
+      }
+      if (s.gameState && s.gameState.activeSeat === s.mySeat && lastTurnNotified !== s.mySeat) {
+        playSfx('turn');
+      }
+      lastTurnNotified = s.gameState ? s.gameState.activeSeat : -1;
+
+      if (!timerInterval) timerInterval = setInterval(updateTimerBar, 250);
+      updateTimerBar();
+      renderGame();
+    });
+
+    function renderCardEl(c, extraClass = '', isDaqqa = false, clickAttr = '') {
+      const isRed = c.s === '♥' || c.s === '♦';
+      return `<div class="p-card ${isRed ? 'red' : ''} ${extraClass} ${isDaqqa ? 'daqqa-glow' : ''}" ${clickAttr}>
+        ${isDaqqa ? '<span class="daqqa-tag">👊 دقّة</span>' : ''}
+        <div class="tl"><span>${c.r}</span><span>${c.s}</span></div>
+        <div class="mid">${c.s}</div>
+        <div class="br">${c.r}</div>
+      </div>`;
+    }
+
+    function renderPlayerNode(seatIdx, names, g) {
+      const p = state.seats[seatIdx];
+      const isAct = g.activeSeat === seatIdx;
+      const initial = p ? (p.isBot ? '🤖' : p.name.charAt(0)) : '?';
+      const bubble = (g.partnerSignals && g.partnerSignals[seatIdx])
+        ? `<div class="p-bubble">${g.partnerSignals[seatIdx]}</div>` : '';
+      const count = g.handCounts ? g.handCounts[seatIdx] : 0;
+      return `<div class="player-node ${isAct ? 'active' : ''}">
+        ${bubble}
+        <div class="avatar">${initial}</div>
+        <div class="p-name">${names[seatIdx]}</div>
+        <div style="font-size:10px;color:#cbd5e1;">🃏 ${count}</div>
+      </div>`;
+    }
+
+    function renderGame() {
+      const g = state.gameState;
+      const mySeat = state.mySeat;
+      const names = state.seats.map((p, i) => p ? p.name : `مقعد ${i + 1}`);
+
+      // توزيع المقاعد نسبياً حولك (أنت بالأسفل، شريكك بالأعلى، خصومك يمين ويسار)
+      const rightSeat = (mySeat + 1) % 4;
+      const topSeat = (mySeat + 2) % 4;
+      const leftSeat = (mySeat + 3) % 4;
+      document.getElementById('seatTop').innerHTML = renderPlayerNode(topSeat, names, g);
+      document.getElementById('seatRight').innerHTML = renderPlayerNode(rightSeat, names, g);
+      document.getElementById('seatLeft').innerHTML = renderPlayerNode(leftSeat, names, g);
+
+      // لوحة النتائج
+      const sb = document.getElementById('scoreboard');
+      if (g.game === 'tarneeb61') {
+        sb.className = 'scoreboard';
+        const teamAActive = g.activeSeat === 0 || g.activeSeat === 2;
+        const teamBActive = g.activeSeat === 1 || g.activeSeat === 3;
+        sb.innerHTML = `
+          <div class="score-pill ${teamAActive ? 'active' : ''}">
+            <div>${names[0]} و ${names[2]}</div>
+            <div class="score-num">${g.scores.teamA} <span style="font-size:11px;color:#cbd5e1;">(لطوش ${g.tricksWon.teamA})</span></div>
+          </div>
+          <div class="score-pill ${teamBActive ? 'active' : ''}">
+            <div>${names[1]} و ${names[3]}</div>
+            <div class="score-num">${g.scores.teamB} <span style="font-size:11px;color:#cbd5e1;">(لطوش ${g.tricksWon.teamB})</span></div>
+          </div>`;
+        document.getElementById('infoText').innerText = `طرنيب ${g.trump || '—'} • طلب ${g.highestBid || '—'}`;
+      } else if (g.game === 'tarneeb41') {
+        if (g.mode === 'team') {
+          sb.className = 'scoreboard';
+          const teamAActive = g.activeSeat === 0 || g.activeSeat === 2;
+          const teamBActive = g.activeSeat === 1 || g.activeSeat === 3;
+          const targetA = (g.bids[0] || 0) + (g.bids[2] || 0);
+          const targetB = (g.bids[1] || 0) + (g.bids[3] || 0);
+          const wonA = g.tricksWon[0] + g.tricksWon[2];
+          const wonB = g.tricksWon[1] + g.tricksWon[3];
+          sb.innerHTML = `
+            <div class="score-pill ${teamAActive ? 'active' : ''}">
+              <div>${names[0]} و ${names[2]}</div>
+              <div class="score-num">${g.scores.teamA} <span style="font-size:11px;color:#cbd5e1;">(${wonA}/${targetA || '—'})</span></div>
+            </div>
+            <div class="score-pill ${teamBActive ? 'active' : ''}">
+              <div>${names[1]} و ${names[3]}</div>
+              <div class="score-num">${g.scores.teamB} <span style="font-size:11px;color:#cbd5e1;">(${wonB}/${targetB || '—'})</span></div>
+            </div>`;
+        } else {
+          sb.className = 'scoreboard four';
+          sb.innerHTML = names.map((nm, i) => `
+            <div class="score-pill ${g.activeSeat === i ? 'active' : ''}">
+              <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${nm}</div>
+              <div class="score-num">${g.scores[i]} <span style="font-size:10px;color:#cbd5e1;">(${g.tricksWon[i]}/${g.bids[i] || '—'})</span></div>
+            </div>`).join('');
+        }
+        document.getElementById('infoText').innerText = `41 (${g.mode === 'team' ? 'شراكة' : 'فردي'}) • طرنيب ${g.trump || '—'} • مجموع ${g.totalBids || 0}`;
+      } else {
+        sb.className = 'scoreboard four';
+        sb.innerHTML = names.map((nm, i) => `
+          <div class="score-pill ${g.activeSeat === i ? 'active' : ''}">
+            <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${nm}</div>
+            <div class="score-num">${g.scores[i]}</div>
+          </div>`).join('');
+        const cNames = { king: 'شيخ الكبة', queens: 'البنات', diamonds: 'الديناري', collections: 'اللطوش', trix: 'تريكس' };
+        document.getElementById('infoText').innerText = `تريكس • ${cNames[g.currentContract] || 'اختيار الطلب'}`;
+      }
+
+      const center = document.getElementById('centerPanel');
+      const daqqaBar = document.getElementById('daqqaBar');
+      daqqaBar.innerHTML = '';
+
+      if (g.phase === 'GAME_OVER') {
+        center.innerHTML = `<div class="action-panel"><h3 style="margin:0;color:#fde047;">🏆 انتهت البرتيه!</h3><p style="margin:6px 0;">الفائز: <b>${g.winner}</b></p></div>`;
+      } else if (g.phase === 'ROUND_END') {
+        center.innerHTML = `<div class="action-panel"><div class="action-title">نهاية الجولة</div><p style="font-size:13px;margin:6px 0;">${g.lastRoundSummary}</p><button class="act-btn ok" style="width:100%;" onclick="sendAction({type:'NEXT_ROUND'})">الجولة التالية ◀</button></div>`;
+      } else if (g.game === 'tarneeb61') {
+        if (g.phase === 'DEAL_CHOICE') {
+          center.innerHTML = g.requester === mySeat
+            ? `<div class="action-panel"><div class="action-title">اختر طريقة التوزيع</div><div class="action-grid">
+                <button class="act-btn" onclick="sendAction({type:'DEAL_CHOICE',style:'top'})">فوق</button>
+                <button class="act-btn" onclick="sendAction({type:'DEAL_CHOICE',style:'bottom'})">تحت</button>
+                <button class="act-btn" onclick="sendAction({type:'DEAL_CHOICE',style:'qoloub'})">قلوب</button>
+                <button class="act-btn" onclick="sendAction({type:'DEAL_CHOICE',style:'fatta'})">فتّة</button>
+                <button class="act-btn" style="grid-column:span 2;" onclick="sendAction({type:'DEAL_CHOICE',style:'alt'})">واحد فوق واحد تحت</button>
+               </div></div>`
+            : `<div class="action-panel">بانتظار <b>${names[g.requester]}</b> لاختيار التوزيع...</div>`;
+        } else if (g.phase === 'BIDDING') {
+          if (g.turn === mySeat) {
+            let btns = '';
+            for (let b = Math.max(7, g.highestBid + 1); b <= 13; b++) {
+              btns += `<button class="act-btn" onclick="sendAction({type:'BID',value:${b}})">${b}</button>`;
+            }
+            if (g.highestBid === 0) btns += `<button class="act-btn ok" onclick="sendAction({type:'BID',value:61})">طلب 61</button>`;
+            center.innerHTML = `<div class="action-panel">
+              <div class="action-title">دورك بالمزايدة</div>
+              <div class="action-grid three">${btns}</div>
+              <div class="action-grid three" style="margin-top:6px;">
+                <button class="act-btn dark" onclick="sendAction({type:'PASS_BID',signal:'سيئ'})">باس (سيئ)</button>
+                <button class="act-btn dark" onclick="sendAction({type:'PASS_BID',signal:'جيد'})">باس (جيد)</button>
+                <button class="act-btn dark" onclick="sendAction({type:'PASS_BID',signal:'جيد جداً'})">جيد جداً</button>
+              </div>
+            </div>`;
+          } else {
+            center.innerHTML = `<div class="action-panel">المزايدة عند <b>${names[g.turn]}</b><br/><span style="font-size:12px;color:#fde68a;">أعلى طلب: ${g.highestBid || 'لا يوجد'}</span></div>`;
+          }
+        } else if (g.phase === 'TRUMP') {
+          center.innerHTML = g.highestBidder === mySeat
+            ? `<div class="action-panel"><div class="action-title">سمِّ نوع الطرنيب</div><div class="action-grid">
+                <button class="act-btn" onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♠'})">♠ بستوني</button>
+                <button class="act-btn" style="color:#b91c1c;" onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♥'})">♥ كبة</button>
+                <button class="act-btn" onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♣'})">♣ سباتي</button>
+                <button class="act-btn" style="color:#b91c1c;" onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♦'})">♦ ديناري</button>
+               </div></div>`
+            : `<div class="action-panel">بانتظار <b>${names[g.highestBidder]}</b> لتسمية الطرنيب...</div>`;
+        } else if (g.phase === 'PLAYING') {
+          center.innerHTML = g.trick.length
+            ? `<div class="trick-row">${g.trick.map(t =>
+                `<div class="trick-slot">${renderCardEl(t.card, 'played-anim', t.daqqa)}<span class="trick-owner">${names[t.seat]}</span></div>`
+              ).join('')}</div>`
+            : `<div style="font-size:12px;color:rgba(255,255,255,0.75);">${g.turn === mySeat ? '✨ دورك — العب ورقة' : `بانتظار ${names[g.turn]}...`}</div>`;
+
+          if (g.daqqaAvailable && g.turn === mySeat) {
+            daqqaBar.innerHTML = `<button class="chip-btn ${daqqaArmed ? 'on' : ''}" style="padding:6px 14px;" onclick="daqqaArmed=!daqqaArmed;renderGame()">${daqqaArmed ? '👊 الدقّة مفعّلة — العب ورقتك الآن' : '👊 تفعيل الدقّة (طلب نوع)'}</button>`;
+          }
+        }
+      } else if (g.game === 'tarneeb41') {
+        const noticeHTML = g.roundNotice ? `<div style="font-size:11px;color:#fca5a5;margin-bottom:5px;">${g.roundNotice}</div>` : '';
+        if (g.phase === 'CUT_DECK') {
+          center.innerHTML = g.cutter === mySeat
+            ? `<div class="action-panel">${noticeHTML}
+                <div class="action-title">✂️ دورك لقطع الورق وكشف الطرنيب</div>
+                <input id="cutRange" type="range" min="15" max="85" value="50" style="padding:0;margin:8px 0;" />
+                <button class="act-btn" style="width:100%;" onclick="sendAction({type:'CUT_DECK',cutPct:Number(document.getElementById('cutRange').value)})">✂️ اقطع الورق من هنا</button>
+                <button class="act-btn dark" style="width:100%;margin-top:5px;" onclick="sendAction({type:'CUT_DECK',cutPct:20+Math.floor(Math.random()*60)})">🎲 قطع عشوائي سريع</button>
+              </div>`
+            : `<div class="action-panel">${noticeHTML}بانتظار <b>${names[g.cutter]}</b> لقطع الورق وكشف الطرنيب...</div>`;
+        } else if (g.phase === 'REVEAL_4') {
+          center.innerHTML = `<div class="action-panel" style="max-width:340px;">
+            <div class="action-title">🃏 الأوراق الأربع المكشوفة (تُفتح لمرة واحدة)</div>
+            <div style="font-size:11px;color:#fde68a;margin-bottom:6px;">الطرنيب هو: <b style="font-size:14px;">${g.trump}</b> (يبقى مع الموزّع ${names[g.dealer]})</div>
+            <div class="trick-row">${(g.revealedCards || []).map(item =>
+              `<div class="trick-slot">${renderCardEl(item.card, 'played-anim', item.isTrumpCard)}<span class="trick-owner">${names[item.seat]}${item.isTrumpCard ? ' ⭐' : ''}</span></div>`
+            ).join('')}</div>
+            <button class="act-btn ok" style="width:100%;margin-top:8px;" onclick="sendAction({type:'CONFIRM_REVEAL'})">حفظناها — ابدأ المزايدة ◀</button>
+          </div>`;
+        } else if (g.phase === 'REDEAL_NOTICE') {
+          center.innerHTML = `<div class="action-panel" style="border-color:#f87171;">
+            <div class="action-title" style="color:#fca5a5;">🔄 إعادة الفتّة تلقائياً</div>
+            <p style="font-size:12.5px;margin:4px 0;">${g.roundNotice}</p>
+          </div>`;
+        } else if (g.phase === 'BIDDING') {
+          if (g.turn === mySeat) {
+            let btns = '';
+            for (let b = 2; b <= 13; b++) {
+              const tag = b >= 5 ? `<span style="font-size:9px;opacity:0.85;"> ×2</span>` : '';
+              btns += `<button class="act-btn" onclick="sendAction({type:'BID_41',value:${b}})">${b}${tag}</button>`;
+            }
+            center.innerHTML = `<div class="action-panel">${noticeHTML}
+              <div class="action-title">دورك بالطلب (2 إلى 13) • المجموع: ${g.totalBids}/11</div>
+              <div style="font-size:10px;color:#cbd5e1;margin-bottom:5px;">الطلبات من 5 فأكثر تُضرب ×2 عند النجاح أو الكسر</div>
+              <div class="action-grid" style="grid-template-columns:repeat(4,1fr);">${btns}</div>
+            </div>`;
+          } else {
+            center.innerHTML = `<div class="action-panel">${noticeHTML}الطلب عند <b>${names[g.turn]}</b><br/><span style="font-size:12px;color:#fde68a;">مجموع الطلبات حتى الآن: ${g.totalBids} (المطلوب 11 على الأقل)</span></div>`;
+          }
+        } else if (g.phase === 'RAISE_CHECK') {
+          const myCur = g.bids[mySeat] || 2;
+          const needed = Math.max(0, 11 - g.totalBids);
+          if (g.turn === mySeat) {
+            let rBtns = '';
+            for (let b = myCur + 1; b <= Math.min(13, myCur + 6); b++) {
+              const tag = b >= 5 ? ' ×2' : '';
+              rBtns += `<button class="act-btn" onclick="sendAction({type:'RAISE_BID_41',value:${b}})">ارفع لـ ${b}${tag}</button>`;
+            }
+            center.innerHTML = `<div class="action-panel" style="border-color:#fbbf24;">${noticeHTML}
+              <div class="action-title">❓ هل من مزيد؟ (المجموع ${g.totalBids}/11 — ينقص ${needed})</div>
+              <div style="font-size:11px;color:#cbd5e1;margin-bottom:6px;">طلبك الحالي: <b>${myCur}</b> — هل تريد رفع طلبك؟</div>
+              <div class="action-grid three">${rBtns}</div>
+              <button class="act-btn dark" style="width:100%;margin-top:6px;" onclick="sendAction({type:'PASS_RAISE_41'})">✋ لا مزيد (تمرير)</button>
+            </div>`;
+          } else {
+            center.innerHTML = `<div class="action-panel">${noticeHTML}<b>هل من مزيد؟</b><br/>بانتظار قرار <b>${names[g.turn]}</b> (المجموع ${g.totalBids}/11)</div>`;
+          }
+        } else if (g.phase === 'PLAYING') {
+          center.innerHTML = g.trick.length
+            ? `<div class="trick-row">${g.trick.map(t =>
+                `<div class="trick-slot">${renderCardEl(t.card, 'played-anim')}<span class="trick-owner">${names[t.seat]}</span></div>`
+              ).join('')}</div>`
+            : `<div style="font-size:12px;color:rgba(255,255,255,0.75);">${g.turn === mySeat ? '✨ دورك — العب ورقة' : `بانتظار ${names[g.turn]}...`}</div>`;
+        }
+      } else {
+        // تريكس
+        if (g.phase === 'CHOOSE_CONTRACT') {
+          const map = { king: 'شيخ الكبة', queens: 'البنات', diamonds: 'الديناري', collections: 'اللطوش', trix: 'تريكس' };
+          center.innerHTML = g.kingdomOwner === mySeat
+            ? `<div class="action-panel"><div class="action-title">اختر طلب مملكتك</div><div class="action-grid">` +
+              Object.keys(map).filter(k => !g.usedContracts.includes(k)).map(k =>
+                `<button class="act-btn" onclick="sendAction({type:'CHOOSE_CONTRACT',contract:'${k}'})">${map[k]}</button>`
+              ).join('') + `</div></div>`
+            : `<div class="action-panel">بانتظار <b>${names[g.kingdomOwner]}</b> لاختيار الطلب...</div>`;
+        } else if (g.phase === 'PLAYING') {
+          if (g.currentContract === 'trix') {
+            const rankLabels = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+            center.innerHTML = `<div class="trix-grid">` +
+              ['♠','♥','♣','♦'].map(s => {
+                const arr = g.trixTable[s] || [];
+                const hi = arr.length ? rankLabels[arr[arr.length - 1]] : '—';
+                const lo = arr.length ? rankLabels[arr[0]] : '—';
+                const isR = s === '♥' || s === '♦';
+                return `<div class="trix-col"><div class="suit-h ${isR ? 'red' : ''}">${s}</div><div>↑ ${hi}</div><div>↓ ${lo}</div></div>`;
+              }).join('') + `</div>` +
+              (g.turn === mySeat && g.legalCardIds.length === 0
+                ? `<button class="act-btn dark" style="margin-top:8px;" onclick="sendAction({type:'PASS_TRIX'})">⏭️ باس (تمرير الدور)</button>` : '');
+          } else {
+            center.innerHTML = g.trick.length
+              ? `<div class="trick-row">${g.trick.map(t =>
+                  `<div class="trick-slot">${renderCardEl(t.card, 'played-anim')}<span class="trick-owner">${names[t.seat]}</span></div>`
+                ).join('')}</div>`
+              : `<div style="font-size:12px;color:rgba(255,255,255,0.75);">${g.turn === mySeat ? '✨ دورك — العب ورقة' : `بانتظار ${names[g.turn]}...`}</div>`;
+          }
+        }
+      }
+
+      // عرض يد اللاعب بصفّين متناسقين + تمييز الورق المسموح لعبه
+      const hand = g.myHand || [];
+      const isMyPlayTurn = g.phase === 'PLAYING' && g.turn === mySeat;
+      const legalSet = new Set(g.legalCardIds || []);
+
+      const makeRow = (cards) => `<div class="hand-row">${cards.map(c => {
+        let cls = 'hand-card';
+        let clickAttr = '';
+        if (isMyPlayTurn) {
+          if (legalSet.has(c.id)) {
+            cls += ' playable';
+            clickAttr = `onclick="playCard('${c.id}')"`;
+          } else {
+            cls += ' dimmed';
+          }
+        }
+        return renderCardEl(c, cls, false, clickAttr);
+      }).join('')}</div>`;
+
+      const handEl = document.getElementById('handArea');
+      if (hand.length > 7) {
+        const split = Math.ceil(hand.length / 2);
+        handEl.innerHTML = makeRow(hand.slice(0, split)) + makeRow(hand.slice(split));
+      } else {
+        handEl.innerHTML = makeRow(hand);
+      }
+    }
+
+    function playCard(cardId) {
+      if (!state || !state.gameState || state.gameState.phase !== 'PLAYING') return;
+      sendAction({ type: 'PLAY_CARD', cardId, daqqa: daqqaArmed });
+      daqqaArmed = false;
+    }
+  </script>
+</body>
+</html>
