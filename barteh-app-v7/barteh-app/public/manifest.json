@@ -1,0 +1,16 @@
+{
+  "name": "برتيه | ألعاب الشدة أونلاين",
+  "short_name": "برتيه",
+  "description": "طرنيب 61، تريكس، والواحد وأربعين (41) أونلاين مع الأصدقاء",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#041d13",
+  "theme_color": "#06281c",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
