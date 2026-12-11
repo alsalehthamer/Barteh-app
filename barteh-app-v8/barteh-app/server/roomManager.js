@@ -1,0 +1,245 @@
+const BotBrain = require('./games/botBrain');
+const GAMES = require('./games/registry');
+const QUICK_CHATS = ['كفو 👏', 'دقّة صح 👊', 'لا تطوّل ⏳', 'راح الكبوت 🔥', 'حظ أوفر 😅', 'ممتاز 🎯', 'يا ساتر 😱'];
+const TURN_SECONDS = 25;
+
+class RoomManager {
+  constructor(io) {
+    this.io = io;
+    this.rooms = new Map();
+  }
+
+  createRoom(socket, { gameId, playerName, isPrivate, playerId }) {
+    if (!GAMES[gameId]) return socket.emit('error_msg', 'اللعبة غير موجودة');
+    const code = Math.random().toString(36).substring(2, 7).toUpperCase();
+    const room = {
+      code,
+      gameId,
+      isPrivate: !!isPrivate,
+      started: false,
+      engine: null,
+      turnTimer: null,
+      turnDeadline: null,
+      seats: [
+        { socketId: socket.id, playerId: playerId || socket.id, name: (playerName || 'لاعب').slice(0, 16), isBot: false, connected: true },
+        null, null, null
+      ]
+    };
+    this.rooms.set(code, room);
+    socket.join(code);
+    this.broadcastState(room);
+  }
+
+  joinRoom(socket, { code, playerName, playerId }) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    const room = this.rooms.get(cleanCode);
+    if (!room) return socket.emit('error_msg', 'رمز الغرفة غير صحيح أو انتهت الجلسة');
+
+    if (playerId) {
+      const existingIdx = room.seats.findIndex(s => s && s.playerId === playerId);
+      if (existingIdx !== -1) {
+        room.seats[existingIdx].socketId = socket.id;
+        room.seats[existingIdx].connected = true;
+        room.seats[existingIdx].isBot = false;
+        socket.join(room.code);
+        this.io.to(room.code).emit('chat_msg', { sender: 'النظام', text: `عاد ${room.seats[existingIdx].name} إلى مقعده.` });
+        this.broadcastState(room);
+        return;
+      }
+    }
+
+    const idx = room.seats.findIndex(s => s === null || s.isBot);
+    if (idx === -1) return socket.emit('error_msg', 'الغرفة ممتلئة');
+
+    room.seats[idx] = {
+      socketId: socket.id,
+      playerId: playerId || socket.id,
+      name: (playerName || 'لاعب').slice(0, 16),
+      isBot: false,
+      connected: true
+    };
+    socket.join(room.code);
+    this.io.to(room.code).emit('chat_msg', { sender: 'النظام', text: `انضم ${room.seats[idx].name} إلى الطاولة.` });
+    this.broadcastState(room);
+  }
+
+  startWithBots(socket, { code }) {
+    const room = this.rooms.get(code);
+    if (!room || room.started) return;
+    for (let i = 0; i < 4; i++) {
+      if (!room.seats[i]) {
+        const p = BotBrain.getPersonality(i);
+        room.seats[i] = {
+          socketId: null,
+          playerId: null,
+          name: `${p.name} ${p.badge}`,
+          botTitle: p.title,
+          personality: p,
+          isBot: true,
+          connected: true
+        };
+      }
+    }
+    this.launchEngine(room);
+  }
+
+  // زر "برتيه جديدة مع نفس المجموعة"
+  rematchRoom(socket, { code }) {
+    const room = this.rooms.get(code);
+    if (!room || !room.started) return;
+    if (room.turnTimer) {
+      clearTimeout(room.turnTimer);
+      room.turnTimer = null;
+    }
+    this.io.to(room.code).emit('chat_msg', { sender: 'النظام', text: '🔄 بدأت برتيه جديدة مع نفس المجموعة!' });
+    this.launchEngine(room);
+  }
+
+  launchEngine(room) {
+    room.started = true;
+    room._lastReactedEvent = null;
+    room.engine = GAMES[room.gameId].create(() => {
+      this.resetTurnTimer(room);
+      this.broadcastState(room);
+      this.scheduleBotIfNeeded(room);
+    });
+    this.resetTurnTimer(room);
+    this.broadcastState(room);
+    this.scheduleBotIfNeeded(room);
+  }
+
+  handleGameAction(socket, { code, action }) {
+    const room = this.rooms.get(code);
+    if (!room || !room.started || !room.engine) return;
+    const seat = room.seats.findIndex(s => s && s.socketId === socket.id);
+    if (seat === -1) return;
+    room.engine.handleAction(seat, action);
+  }
+
+  resetTurnTimer(room) {
+    if (room.turnTimer) {
+      clearTimeout(room.turnTimer);
+      room.turnTimer = null;
+    }
+    room.turnDeadline = null;
+    if (!room.started || !room.engine) return;
+
+    const activeSeat = room.engine.getActiveSeat();
+    if (activeSeat === -1) return;
+
+    const occupant = room.seats[activeSeat];
+    if (occupant && !occupant.isBot) {
+      room.turnDeadline = Date.now() + TURN_SECONDS * 1000;
+      room.turnTimer = setTimeout(() => {
+        if (room.engine && room.engine.getActiveSeat() === activeSeat) {
+          this.io.to(room.code).emit('chat_msg', {
+            sender: 'النظام',
+            text: `انتهى وقت ${occupant.name} — تم اللعب تلقائياً ⏱️`
+          });
+          room.engine.playBotTurn(activeSeat);
+        }
+      }, TURN_SECONDS * 1000);
+    }
+  }
+
+  scheduleBotIfNeeded(room) {
+    if (!room.started || !room.engine) return;
+    const ev = room.engine.lastEvent;
+    if (ev && ev.type === 'trick_win' && room._lastReactedEvent !== ev) {
+      room._lastReactedEvent = ev;
+      const partnerSeat = (ev.seat + 2) % 4;
+      const partnerOcc = room.seats[partnerSeat];
+      if (partnerOcc && partnerOcc.isBot && room.engine.mode === 'team') {
+        const p = partnerOcc.personality || BotBrain.getPersonality(partnerSeat);
+        const phrase = BotBrain.maybePickReaction(p, 'partnerWin');
+        if (phrase) {
+          setTimeout(() => {
+            this.io.to(room.code).emit('chat_msg', { sender: partnerOcc.name, text: phrase });
+          }, 500);
+        }
+      }
+    }
+
+    const activeSeat = room.engine.getActiveSeat();
+    if (activeSeat === -1) return;
+    const occupant = room.seats[activeSeat];
+    if (occupant && occupant.isBot) {
+      const p = occupant.personality || BotBrain.getPersonality(activeSeat);
+      const hand = room.engine.hands && room.engine.hands[activeSeat];
+      const isSimple = hand && hand.length <= 2;
+      const delay = BotBrain.getThinkDelay(p, isSimple);
+      setTimeout(() => {
+        if (room.engine && room.engine.getActiveSeat() === activeSeat && room.seats[activeSeat] && room.seats[activeSeat].isBot) {
+          room.engine.playBotTurn(activeSeat, p);
+        }
+      }, delay);
+    }
+  }
+
+  handleChat(socket, { code, text, quickIndex }) {
+    const room = this.rooms.get(code);
+    if (!room) return;
+    const seat = room.seats.find(s => s && s.socketId === socket.id);
+    if (!seat) return;
+    const msg = quickIndex !== undefined
+      ? QUICK_CHATS[quickIndex]
+      : (room.isPrivate ? String(text || '').trim().slice(0, 120) : null);
+    if (msg) this.io.to(code).emit('chat_msg', { sender: seat.name, text: msg });
+  }
+
+  handleVoiceNote(socket, { code, audioBase64, mimeType }) {
+    const room = this.rooms.get(code);
+    if (!room || !audioBase64) return;
+    if (audioBase64.length > 450000) return;
+    const idx = room.seats.findIndex(s => s && s.socketId === socket.id);
+    if (idx === -1) return;
+    this.io.to(code).emit('voice_note', {
+      sender: room.seats[idx].name,
+      seatIndex: idx,
+      audioBase64,
+      mimeType: mimeType || 'audio/webm'
+    });
+  }
+
+  handleDisconnect(socket) {
+    for (const room of this.rooms.values()) {
+      const idx = room.seats.findIndex(s => s && s.socketId === socket.id);
+      if (idx !== -1) {
+        room.seats[idx].connected = false;
+        this.io.to(room.code).emit('chat_msg', {
+          sender: 'النظام',
+          text: `انقطع اتصال ${room.seats[idx].name}، سيستلم البوت خلال 30 ثانية.`
+        });
+        setTimeout(() => {
+          if (room.seats[idx] && !room.seats[idx].connected) {
+            room.seats[idx].isBot = true;
+            this.broadcastState(room);
+            this.scheduleBotIfNeeded(room);
+          }
+        }, 30000);
+      }
+    }
+  }
+
+  broadcastState(room) {
+    room.seats.forEach((seat, i) => {
+      if (seat && seat.connected && !seat.isBot && seat.socketId) {
+        this.io.to(seat.socketId).emit('room_state', {
+          code: room.code,
+          gameId: room.gameId,
+          gameName: GAMES[room.gameId].name,
+          isPrivate: room.isPrivate,
+          started: room.started,
+          turnDeadline: room.turnDeadline,
+          turnSeconds: TURN_SECONDS,
+          seats: room.seats.map(s => s ? { name: s.name, isBot: s.isBot, botTitle: s.botTitle || '', connected: s.connected } : null),
+          mySeat: i,
+          quickChats: QUICK_CHATS,
+          gameState: room.engine ? room.engine.getPublicState(i) : null
+        });
+      }
+    });
+  }
+}
+
+module.exports = RoomManager;
