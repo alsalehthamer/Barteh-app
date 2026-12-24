@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#051b14" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <title>برتيه | جلسة الشدة الفاخرة أونلاين</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --bg-top: #061c14;
+      --bg-bot: #030f0b;
+      --bg-glow: rgba(20, 108, 71, 0.38);
+      --felt-1: rgba(30, 152, 98, 0.62);
+      --felt-2: rgba(10, 68, 44, 0.95);
+      --felt-3: #042115;
+      --gold-1: #fef08a;
+      --gold-2: #f5c542;
+      --gold-3: #c48b12;
+      --surface: rgba(9, 26, 20, 0.8);
+      --border-soft: rgba(255, 255, 255, 0.1);
+      --border-gold: rgba(245, 197, 66, 0.38);
+      --text-main: #f8fafc;
+      --text-dim: #94a3b8;
+      --card-red: #c81e1e;
+      --card-black: #0f172a;
+    }
+
+    /* ثيم أزرق ملكي */
+    body[data-theme="royal"] {
+      --bg-top: #07162c;
+      --bg-bot: #030a16;
+      --bg-glow: rgba(29, 78, 216, 0.34);
+      --felt-1: rgba(37, 99, 235, 0.52);
+      --felt-2: rgba(17, 45, 106, 0.95);
+      --felt-3: #08193d;
+      --surface: rgba(10, 22, 46, 0.82);
+    }
+
+    /* ثيم عنابي فاخر */
+    body[data-theme="burgundy"] {
+      --bg-top: #260912;
+      --bg-bot: #110408;
+      --bg-glow: rgba(159, 18, 57, 0.34);
+      --felt-1: rgba(168, 32, 67, 0.52);
+      --felt-2: rgba(94, 15, 36, 0.95);
+      --felt-3: #360714;
+      --surface: rgba(34, 10, 18, 0.82);
+    }
+
+    /* ثيم المقهى الدمشقي الخشبي */
+    body[data-theme="damascus"] {
+      --bg-top: #23150b;
+      --bg-bot: #100804;
+      --bg-glow: rgba(180, 110, 42, 0.32);
+      --felt-1: rgba(146, 88, 42, 0.58);
+      --felt-2: rgba(78, 44, 18, 0.96);
+      --felt-3: #2c1608;
+      --surface: rgba(34, 20, 10, 0.86);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100%;
+      background:
+        radial-gradient(circle at 50% 0%, var(--bg-glow) 0%, transparent 55%),
+        radial-gradient(circle at 50% 100%, rgba(245, 197, 66, 0.08) 0%, transparent 50%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      font-variant-numeric: tabular-nums;
+      overflow-x: hidden;
+      transition: background 0.35s ease;
+    }
+
+    .hidden { display: none !important; }
+
+    .app-shell {
+      max-width: 480px; width: 100%; min-height: 100dvh;
+      margin: 0 auto; padding: 10px 12px 12px;
+      display: flex; flex-direction: column; position: relative;
+    }
+
+    .reconnect-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+      background: linear-gradient(90deg, #b91c1c, #dc2626);
+      color: #fff; text-align: center; padding: 8px; font-size: 13px; font-weight: 800;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ======================================================
+       1. MODERN LUXURY LOBBY
+       ====================================================== */
+    .lobby-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .profile-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-gold);
+      border-radius: 999px; padding: 4px 12px 4px 6px;
+      cursor: pointer; max-width: 54%; transition: background 0.2s;
+    }
+    .profile-pill:hover { background: rgba(245, 197, 66, 0.14); }
+    .profile-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold-1), var(--gold-3));
+      color: #111827; font-weight: 900; font-size: 14px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .profile-name-text {
+      font-size: 13px; font-weight: 800; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .profile-edit-tag { font-size: 11px; color: var(--gold-2); flex-shrink: 0; }
+
+    .nav-actions { display: flex; gap: 5px; }
+    .circle-btn {
+      width: 35px; height: 35px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-soft);
+      color: #e2e8f0; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: 0.18s;
+    }
+    .circle-btn.on {
+      background: rgba(34, 197, 94, 0.24);
+      border-color: rgba(74, 222, 128, 0.55); color: #fff;
+    }
+    .circle-btn:active { transform: scale(0.92); }
+
+    .hero-block { text-align: center; padding: 4px 0 10px; }
+    .hero-crest-wrap {
+      width: 90px; height: 90px; margin: 0 auto 6px;
+      border-radius: 50%; padding: 3px;
+      background: linear-gradient(135deg, var(--gold-1), var(--gold-2), var(--gold-3));
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6), 0 0 28px rgba(245, 197, 66, 0.22);
+    }
+    .hero-crest { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+    .hero-title {
+      margin: 0; font-size: 27px; font-weight: 900; line-height: 1.15;
+      background: linear-gradient(180deg, #fffbeb 0%, #f5c542 60%, #c48b12 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub { margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+
+    .invite-card {
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.22), rgba(16, 185, 129, 0.08));
+      border: 1.5px solid rgba(74, 222, 128, 0.65);
+      border-radius: 16px; padding: 11px; margin-bottom: 10px; text-align: center;
+    }
+    .invite-card p { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #dcfce7; }
+
+    .section-label {
+      font-size: 12px; font-weight: 800; color: var(--gold-2);
+      margin: 0 4px 7px; display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .game-cards { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .game-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.38));
+      border: 1.5px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px; padding: 11px 13px;
+      display: flex; align-items: center; gap: 11px;
+      cursor: pointer; transition: 0.2s;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.26);
+    }
+    .game-card.selected {
+      border-color: var(--gold-2);
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.15), rgba(0, 0, 0, 0.45));
+      box-shadow: 0 8px 22px rgba(245, 197, 66, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .game-card-icon {
+      width: 44px; height: 44px; border-radius: 13px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 21px; flex-shrink: 0;
+    }
+    .game-card.selected .game-card-icon {
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.28), rgba(184, 134, 11, 0.16));
+      border-color: rgba(245, 197, 66, 0.55);
+    }
+    .game-card-body { flex: 1; min-width: 0; }
+    .game-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .game-card-title { font-size: 15px; font-weight: 900; color: #fff; }
+    .game-pill {
+      font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08); color: #fde68a; white-space: nowrap;
+    }
+    .game-card-desc { font-size: 11px; color: var(--text-dim); margin-top: 2px; line-height: 1.35; }
+
+    .mode-switch {
+      display: inline-flex; gap: 4px; margin-top: 6px;
+      background: rgba(0, 0, 0, 0.38); padding: 3px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .mode-chip {
+      border: none; border-radius: 8px; padding: 2px 12px;
+      font-size: 11px; font-weight: 800; cursor: pointer;
+      background: transparent; color: #cbd5e1; transition: 0.18s;
+    }
+    .mode-chip.active {
+      background: linear-gradient(135deg, var(--gold-2), #d97706);
+      color: #111827;
+    }
+
+    .cta-stack { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+    .cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .btn {
+      width: 100%; padding: 11px 14px; border-radius: 14px; border: none;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-gold {
+      background: linear-gradient(135deg, #fde047 0%, #f5b82e 55%, #ca8a04 100%);
+      color: #111827; box-shadow: 0 8px 20px rgba(234, 179, 8, 0.28);
+    }
+    .btn-emerald {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #fff; box-shadow: 0 6px 18px rgba(34, 197, 94, 0.25);
+    }
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14); color: #f8fafc;
+    }
+    .btn-sky { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff; }
+
+    .lobby-footer { text-align: center; margin-top: 10px; font-size: 11px; color: var(--text-dim); }
+    .lobby-footer a { color: var(--gold-2); text-decoration: none; font-weight: 700; }
+
+    /* ======================================================
+       2. WAIT ROOM
+       ====================================================== */
+    .glass-panel {
+      background: var(--surface); backdrop-filter: blur(12px);
+      border: 1px solid var(--border-gold); border-radius: 20px; padding: 16px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+    .code-display {
+      font-size: 34px; font-weight: 900; letter-spacing: 6px; color: var(--gold-1);
+      text-align: center; margin: 4px 0 12px;
+      text-shadow: 0 2px 12px rgba(245, 197, 66, 0.3);
+    }
+    .wait-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+    .wait-seat {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px; padding: 10px; text-align: center;
+    }
+    .wait-seat.filled { border-color: rgba(74, 222, 128, 0.55); background: rgba(34, 197, 94, 0.1); }
+
+    /* ======================================================
+       3. GAME SCREEN — INDIVIDUAL 4-PLAYER DETAIL STRIP + OVAL ARENA
+       ====================================================== */
+    .game-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 5px;
+      background: rgba(5, 16, 12, 0.86); border: 1px solid var(--border-soft);
+      border-radius: 13px; padding: 5px 8px; margin-bottom: 5px;
+    }
+    .game-meta {
+      font-size: 11.5px; font-weight: 800; color: var(--gold-1);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+    }
+    .game-tools { display: flex; gap: 3px; flex-shrink: 0; }
+    .mini-btn {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f1f5f9; font-size: 12.5px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0;
+    }
+    .mini-btn.on { background: rgba(21, 128, 61, 0.85); border-color: #4ade80; }
+
+    /* 4-player individual detail cards — zero overflow */
+    .player-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      margin-bottom: 5px;
+      width: 100%;
+    }
+    .ps-card {
+      background: rgba(6, 20, 15, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 11px;
+      padding: 4px 4px 5px;
+      min-width: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .ps-card.partner { border-color: rgba(56, 189, 248, 0.35); }
+    .ps-card.active {
+      border-color: var(--gold-2);
+      background: linear-gradient(180deg, rgba(245, 197, 66, 0.18), rgba(6, 20, 15, 0.94));
+      box-shadow: 0 0 10px rgba(245, 197, 66, 0.22);
+    }
+    .ps-name {
+      width: 100%; font-size: 10px; font-weight: 800; color: #e2e8f0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;
+    }
+    .ps-total {
+      font-size: 15px; font-weight: 900; color: var(--gold-2); line-height: 1.15; margin-top: 1px;
+    }
+    .ps-total.neg { color: #f87171; }
+    .ps-meta {
+      width: 100%; font-size: 9px; font-weight: 700; color: #94a3b8;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;
+    }
+    .ps-bid {
+      font-size: 9px; font-weight: 800; color: #fde68a;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 0 5px; border-radius: 999px; margin-top: 2px;
+      max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .timer-track {
+      height: 3.5px; width: 100%; background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px; overflow: hidden; margin-bottom: 5px;
+    }
+    .timer-fill {
+      height: 100%; width: 100%;
+      background: linear-gradient(90deg, #22c55e, #f5c542);
+      transition: width 0.25s linear;
+    }
+    .timer-fill.urgent { background: linear-gradient(90deg, #ef4444, #f97316); }
+
+    /* ======================================================
+       MODERN OVAL LUXURY TABLE + TRUMP BADGE + SWEEP ANIMATION
+       ====================================================== */
+    .arena-wrap {
+      flex: 1; min-height: 235px; position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px 6px 12px;
+    }
+    .oval-table {
+      width: 100%; flex: 1; min-height: 196px;
+      border-radius: 96px / 60px;
+      background: radial-gradient(ellipse at 50% 42%, var(--felt-1) 0%, var(--felt-2) 68%, var(--felt-3) 100%);
+      border: 5px solid #2b180e;
+      box-shadow:
+        0 0 0 1.5px rgba(245, 197, 66, 0.52),
+        0 14px 30px rgba(0, 0, 0, 0.55),
+        inset 0 0 0 2px rgba(245, 197, 66, 0.26),
+        inset 0 10px 28px rgba(0, 0, 0, 0.45);
+      position: relative; display: flex; align-items: center; justify-content: center;
+      padding: 24px 50px 22px;
+      transition: background 0.35s ease;
+    }
+    .oval-watermark {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 38px; font-weight: 900; color: rgba(245, 197, 66, 0.06);
+      letter-spacing: 2px; pointer-events: none; user-select: none;
+    }
+
+    /* Prominent Floating Trump Badge */
+    .trump-badge {
+      position: absolute; top: 8px; right: 20px; z-index: 6;
+      background: rgba(4, 15, 11, 0.88);
+      border: 1.5px solid var(--gold-2);
+      border-radius: 999px; padding: 2px 9px;
+      font-size: 11px; font-weight: 900; color: var(--gold-1);
+      display: flex; align-items: center; gap: 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .trump-badge .t-suit { font-size: 15px; line-height: 1; }
+    .trump-badge .t-suit.red { color: #f87171; }
+
+    .seat-anchor {
+      position: absolute; z-index: 5;
+      display: flex; flex-direction: column; align-items: center; pointer-events: none;
+    }
+    .seat-anchor.top { top: -20px; left: 50%; transform: translateX(-50%); }
+    .seat-anchor.right { right: -6px; top: 50%; transform: translateY(-50%); }
+    .seat-anchor.left { left: -6px; top: 50%; transform: translateY(-50%); }
+    .seat-anchor.bottom { bottom: -14px; left: 50%; transform: translateX(-50%); }
+
+    .p-node { display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
+    .p-avatar-ring {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(145deg, #1e293b, #0b1220);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13.5px; font-weight: 900; color: var(--gold-1);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55); position: relative; transition: 0.25s;
+    }
+    .p-node.active .p-avatar-ring {
+      border-color: var(--gold-2);
+      box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.35), 0 0 18px rgba(245, 197, 66, 0.7);
+      transform: scale(1.08);
+    }
+    .p-count-dot {
+      position: absolute; bottom: -3px; left: -4px;
+      background: #0f172a; border: 1px solid var(--gold-2);
+      color: #fde68a; font-size: 9px; font-weight: 900;
+      min-width: 17px; height: 15px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center; padding: 0 3px;
+    }
+    .p-label {
+      background: rgba(4, 15, 11, 0.88); border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 1px 7px; border-radius: 999px;
+      font-size: 9.5px; font-weight: 800; color: #f8fafc;
+      max-width: 72px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .p-signal {
+      position: absolute; top: -19px;
+      background: linear-gradient(135deg, #fef08a, #f5c542);
+      color: #111827; font-size: 9px; font-weight: 900;
+      padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+    }
+    .think-dots {
+      position: absolute; bottom: -14px;
+      font-size: 9px; font-weight: 900; color: var(--gold-1);
+      letter-spacing: 2px; animation: blinkThink 1s infinite;
+    }
+    @keyframes blinkThink { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+    .self-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(4, 15, 11, 0.9); border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px; padding: 2px 10px;
+      font-size: 10.5px; font-weight: 800; color: #e2e8f0;
+    }
+    .self-pill.active {
+      border-color: var(--gold-2); color: var(--gold-1);
+      box-shadow: 0 0 12px rgba(245, 197, 66, 0.35);
+    }
+
+    .center-stage {
+      width: 100%; position: relative; z-index: 4;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    }
+
+    /* Trick Sweep Animations toward Winner */
+    .trick-row { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; transition: transform 0.45s ease, opacity 0.45s ease; }
+    .trick-row.sweep-top { animation: sweepTop 0.55s ease 0.52s forwards; }
+    .trick-row.sweep-bottom { animation: sweepBot 0.55s ease 0.52s forwards; }
+    .trick-row.sweep-right { animation: sweepRight 0.55s ease 0.52s forwards; }
+    .trick-row.sweep-left { animation: sweepLeft 0.55s ease 0.52s forwards; }
+    @keyframes sweepTop { to { transform: translateY(-68px) scale(0.45); opacity: 0; } }
+    @keyframes sweepBot { to { transform: translateY(68px) scale(0.45); opacity: 0; } }
+    @keyframes sweepRight { to { transform: translateX(95px) scale(0.45); opacity: 0; } }
+    @keyframes sweepLeft { to { transform: translateX(-95px) scale(0.45); opacity: 0; } }
+
+    .trick-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .trick-owner {
+      font-size: 9px; font-weight: 800; color: #e2e8f0;
+      background: rgba(0, 0, 0, 0.55); padding: 1px 6px; border-radius: 999px;
+      max-width: 58px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* ======================================================
+       RAZOR-SHARP PLAYING CARDS + TRUMP HIGHLIGHT
+       ====================================================== */
+    .p-card {
+      width: 47px; height: 68px; border-radius: 10px;
+      background: linear-gradient(165deg, #ffffff 0%, #f8fafc 72%, #e2e8f0 100%);
+      color: var(--card-black); border: 1px solid #cbd5e1;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 #ffffff;
+      position: relative; user-select: none;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.15s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+    }
+    .p-card.red { color: var(--card-red); }
+    .p-card.trump-card {
+      border-top: 3.5px solid var(--gold-2);
+      background: linear-gradient(175deg, #fffbeb 0%, #ffffff 36%, #f1f5f9 100%);
+    }
+    .p-card .tl {
+      position: absolute; top: 3px; left: 4px; font-size: 11px; font-weight: 900; line-height: 0.95;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .p-card .mid { font-size: 22px; line-height: 1; }
+    .p-card .br {
+      position: absolute; bottom: 3px; right: 4px; font-size: 10px; font-weight: 900; line-height: 1;
+      transform: rotate(180deg);
+    }
+    .p-card.played-anim { animation: cardFly 0.24s cubic-bezier(0.2, 0.85, 0.3, 1.15); }
+    @keyframes cardFly {
+      from { opacity: 0; transform: translateY(14px) scale(0.82); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .p-card.daqqa-glow {
+      box-shadow: 0 0 0 2.5px var(--gold-2), 0 0 18px rgba(245, 197, 66, 0.9);
+    }
+    .daqqa-tag {
+      position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+      background: var(--gold-2); color: #111827; font-size: 9px; font-weight: 900;
+      padding: 0 5px; border-radius: 6px; white-space: nowrap;
+    }
+
+    .hand-dock {
+      margin-top: 5px; padding: 6px 4px 4px;
+      background: rgba(4, 15, 11, 0.65); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+    }
+    .hand-row { display: flex; justify-content: center; gap: 4px; margin-bottom: 4px; }
+    .hand-row:last-child { margin-bottom: 0; }
+    .hand-card { cursor: pointer; }
+    .hand-card.playable {
+      transform: translateY(-4px);
+      box-shadow: 0 6px 14px rgba(245, 197, 66, 0.32), 0 0 0 1.5px rgba(245, 197, 66, 0.9);
+    }
+    .hand-card.playable:active { transform: translateY(-10px) scale(1.04); }
+    .hand-card.dimmed { opacity: 0.38; filter: grayscale(40%); transform: translateY(2px); cursor: not-allowed; }
+
+    .action-panel {
+      background: rgba(5, 20, 14, 0.93); border: 1px solid var(--border-gold);
+      border-radius: 16px; padding: 9px 10px; width: 100%; max-width: 274px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+    }
+    .action-title { font-size: 12px; font-weight: 800; color: var(--gold-1); margin-bottom: 5px; }
+    .action-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+    .action-grid.three { grid-template-columns: repeat(3, 1fr); }
+    .action-grid.four { grid-template-columns: repeat(4, 1fr); }
+    .act-btn {
+      padding: 6px 4px; border-radius: 10px; border: none; font-size: 12px; font-weight: 800;
+      background: linear-gradient(135deg, #fde047, #d97706); color: #111827; cursor: pointer;
+    }
+    .act-btn.dark { background: #1e293b; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.16); }
+    .act-btn.ok { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; }
+
+    .trix-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; }
+    .trix-col {
+      background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px; padding: 5px 2px; text-align: center; font-size: 11px; font-weight: 700;
+    }
+    .trix-col .suit-h { font-size: 17px; font-weight: 900; line-height: 1.1; }
+    .trix-col .suit-h.red { color: #f87171; }
+
+    .chat-dock {
+      background: rgba(5, 18, 13, 0.85); border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px; padding: 6px; margin-top: 5px;
+    }
+    .chat-log { max-height: 52px; overflow-y: auto; font-size: 11px; margin-bottom: 4px; line-height: 1.45; }
+    .voice-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(56, 189, 248, 0.2); border: 1px solid #38bdf8;
+      padding: 1px 7px; border-radius: 8px; cursor: pointer;
+    }
+    .quick-row { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; }
+    .quick-row button {
+      padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.07); color: #f8fafc;
+      font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .ptt-btn {
+      width: 100%; padding: 7px; border-radius: 10px; border: none; font-size: 12px; font-weight: 800;
+      background: linear-gradient(135deg, #0ea5e9, #0369a1); color: #fff;
+      user-select: none; -webkit-user-select: none; touch-action: none; cursor: pointer; margin-top: 3px;
+    }
+    .ptt-btn.recording { background: linear-gradient(135deg, #ef4444, #b91c1c); animation: pulse 0.8s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; } }
+    .free-row { display: flex; gap: 5px; margin-top: 5px; }
+    .free-row input {
+      flex: 1; padding: 7px 10px; font-size: 12px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff; outline: none;
+    }
+    .free-row button { width: 64px; padding: 7px; font-size: 12px; border-radius: 10px; }
+
+    /* ======================================================
+       4. MODALS, STATS, LEDGER & RANKED ROUND SUMMARY
+       ====================================================== */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(2, 10, 7, 0.78); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-box {
+      background: linear-gradient(180deg, #0c291e 0%, #061610 100%);
+      border: 1.5px solid var(--gold-2); border-radius: 22px; padding: 16px;
+      max-width: 410px; width: 100%; text-align: center;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.7);
+    }
+    .modal-title { margin: 0 0 4px; font-size: 17.5px; font-weight: 900; color: var(--gold-1); }
+    .modal-sub { margin: 0 0 10px; font-size: 12px; color: #cbd5e1; }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 10px 0 12px;
+    }
+    .stat-tile {
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px; padding: 8px; text-align: center;
+    }
+    .stat-val { font-size: 18px; font-weight: 900; color: var(--gold-2); }
+    .stat-lbl { font-size: 10.5px; color: var(--text-dim); }
+
+    .rank-list { display: flex; flex-direction: column; gap: 7px; margin: 10px 0 14px; text-align: right; }
+    .rank-row {
+      display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto;
+      align-items: center; gap: 8px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 13px; padding: 8px 10px;
+    }
+    .rank-row.first {
+      border-color: rgba(245, 197, 66, 0.55);
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.15), rgba(255, 255, 255, 0.04));
+    }
+    .rank-badge {
+      width: 27px; height: 27px; border-radius: 50%; background: rgba(0, 0, 0, 0.4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13.5px; font-weight: 900; color: var(--gold-1);
+    }
+    .rank-info { min-width: 0; }
+    .rank-name { font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rank-detail { font-size: 10.5px; color: var(--text-dim); }
+    .rank-delta { font-size: 12px; font-weight: 900; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .rank-delta.pos { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .rank-delta.neg { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .rank-delta.zero { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; }
+    .rank-total { font-size: 16px; font-weight: 900; color: var(--gold-2); min-width: 34px; text-align: left; }
+
+    /* Ledger Table */
+    .ledger-wrap { max-height: 55vh; overflow-y: auto; margin: 8px 0 12px; }
+    .ledger-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .ledger-table th, .ledger-table td {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 6px 4px; text-align: center;
+    }
+    .ledger-table th { color: var(--gold-1); font-weight: 800; background: rgba(0, 0, 0, 0.25); position: sticky; top: 0; }
+    .ledger-delta-pos { color: #4ade80; font-weight: 800; }
+    .ledger-delta-neg { color: #f87171; font-weight: 800; }
+
+    .modal-input {
+      width: 100%; padding: 11px 14px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff; font-size: 15px; font-weight: 800; outline: none; margin-bottom: 10px;
+    }
+    .modal-input:focus { border-color: var(--gold-2); }
+
+    .rules-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 10px; }
+    .rules-tab {
+      padding: 7px 4px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.8); color: #cbd5e1; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .rules-tab.active { background: linear-gradient(135deg, var(--gold-2), #d97706); color: #111827; border-color: var(--gold-1); }
+    .rules-body { text-align: right; max-height: 52vh; overflow-y: auto; font-size: 12.5px; line-height: 1.75; color: #e2e8f0; padding-left: 4px; }
+    .rules-body ul { margin: 6px 0; padding-right: 18px; }
+        .team-totals-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 5px;
+    }
+    .tt-pill {
+      background: rgba(6, 20, 15, 0.78); border: 1px solid rgba(245, 197, 66, 0.28);
+      border-radius: 10px; padding: 3px 8px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 800; color: #e2e8f0;
+    }
+    .tt-pill.mine { border-color: rgba(56, 189, 248, 0.5); }
+    .tt-val { font-size: 13.5px; font-weight: 900; color: var(--gold-2); }
+
+    .early-end-banner {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.92), rgba(153, 27, 27, 0.95));
+      border: 1.5px solid var(--gold-2); border-radius: 12px;
+      padding: 5px 10px; margin-bottom: 7px; font-size: 11.5px; font-weight: 800; color: #fff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      animation: pulse 1s infinite;
+    }
+
+    #confettiCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 450;
+    }
+    .modal-box.victory-glow {
+      border-color: #fde047;
+      box-shadow: 0 0 36px rgba(245, 197, 66, 0.55), 0 22px 48px rgba(0, 0, 0, 0.75);
+      animation: victoryPop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    }
+    @keyframes victoryPop {
+      from { transform: scale(0.86); opacity: 0.4; }
+      to { transform: scale(1); opacity: 1; }
+    }
+        .coach-banner {
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.22), rgba(14, 165, 233, 0.16));
+      border: 1.5px solid var(--gold-2); border-radius: 12px;
+      padding: 6px 10px; margin-bottom: 5px;
+      font-size: 11.5px; font-weight: 800; color: #fef9c3;
+      text-align: center; line-height: 1.45;
+      box-shadow: 0 4px 14px rgba(245, 197, 66, 0.18);
+    }
+    .p-card.coach-pick {
+      transform: translateY(-10px) scale(1.05) !important;
+      box-shadow: 0 0 0 2.5px #38bdf8, 0 0 22px rgba(56, 189, 248, 0.9) !important;
+    }
+    .coach-tag {
+      position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+      background: #0284c7; color: #fff; font-size: 8.5px; font-weight: 900;
+      padding: 0 5px; border-radius: 6px; white-space: nowrap;
+    }
+    .double-tag {
+      position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+      background: #dc2626; color: #fff; font-size: 8.5px; font-weight: 900;
+      padding: 0 5px; border-radius: 6px; white-space: nowrap;
+    }
+    .wait-opt-box {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px; padding: 10px; margin-bottom: 10px; text-align: right;
+    }
+    .wait-opt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .dbl-card-btn {
+      padding: 8px 10px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.2);
+      background: rgba(15, 23, 42, 0.85); color: #fff; font-size: 13px; font-weight: 900; cursor: pointer;
+    }
+    .dbl-card-btn.selected {
+      background: linear-gradient(135deg, #dc2626, #991b1b); border-color: #fde047; color: #fef08a;
+    }
+        /* ===== طاولة سلم التريكس الاحترافية بأوراق لعب حقيقية ===== */
+    .trix-ladder-board { width: 100%; display: flex; flex-direction: column; gap: 5px; padding: 2px 0; }
+    .trix-lane {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(4, 15, 11, 0.56); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px; padding: 4px 6px; min-height: 44px;
+    }
+    .trix-lane-suit {
+      width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.08);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 900; flex-shrink: 0; color: #f8fafc;
+    }
+    .trix-lane-suit.red { color: #f87171; }
+    .trix-lane-cards {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      direction: ltr; overflow: hidden; padding: 2px 4px;
+    }
+    .trix-empty-slot {
+      font-size: 10px; font-weight: 700; color: rgba(255, 255, 255, 0.35);
+      border: 1px dashed rgba(255, 255, 255, 0.18); border-radius: 7px; padding: 3px 10px;
+    }
+    .trix-mini-card {
+      width: 26px; height: 36px; border-radius: 6px;
+      background: linear-gradient(165deg, #ffffff 0%, #f1f5f9 100%);
+      color: var(--card-black); border: 1px solid #cbd5e1;
+      box-shadow: -2px 2px 5px rgba(0, 0, 0, 0.35);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 900; line-height: 0.95;
+      margin-left: -12px; position: relative; flex-shrink: 0; transition: transform 0.18s ease;
+    }
+    .trix-mini-card:first-child { margin-left: 0; }
+    .trix-mini-card.red { color: var(--card-red); }
+    .trix-mini-card.edge {
+      width: 30px; height: 40px; font-size: 11px; z-index: 4;
+      border: 1.5px solid var(--gold-2);
+      background: linear-gradient(165deg, #fffbeb 0%, #ffffff 70%);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    }
+    .trix-mini-card.mid-fan { opacity: 0.86; transform: scale(0.92); z-index: 1; }
+    .trix-mini-card.latest {
+      z-index: 6 !important; border: 2px solid #38bdf8 !important;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.9) !important;
+      transform: translateY(-3px) scale(1.06) !important;
+    }
+    .trix-edge-bounds {
+      font-size: 9.5px; font-weight: 800; color: var(--gold-1);
+      background: rgba(0, 0, 0, 0.45); border-radius: 8px;
+      padding: 2px 5px; white-space: nowrap; flex-shrink: 0; min-width: 44px; text-align: center;
+    }
+    .table-toast {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      z-index: 25; pointer-events: none;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(6, 40, 28, 0.96));
+      border: 1.5px solid var(--gold-2); border-radius: 999px;
+      padding: 4px 14px; font-size: 11.5px; font-weight: 900; color: var(--gold-1);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55); white-space: nowrap;
+      animation: toastPop 0.25s ease;
+    }
+    @keyframes toastPop { from { opacity: 0; transform: translate(-50%, -8px) scale(0.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+        /* ===== v12.0 Top Quick Bar + Vertical Floating Drawer Menu ===== */
+    .game-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      background: rgba(5, 16, 12, 0.9); border: 1px solid var(--border-gold);
+      border-radius: 14px; padding: 5px 6px; margin-bottom: 5px; position: relative; z-index: 40;
+    }
+    .quick-bar-4 {
+      flex: 1; display: grid; grid-template-columns: minmax(0, 1.35fr) repeat(3, auto);
+      align-items: center; gap: 4px; min-width: 0;
+    }
+    .qb-chip {
+      height: 30px; border-radius: 9px; padding: 0 7px;
+      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.13);
+      color: #f8fafc; font-size: 11px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+      cursor: pointer; white-space: nowrap; transition: 0.16s;
+    }
+    .qb-chip:active { transform: scale(0.95); }
+    .qb-chip.on { background: rgba(21, 128, 61, 0.88); border-color: #4ade80; color: #fff; }
+    .qb-chip.status {
+      justify-content: flex-start; background: rgba(245, 197, 66, 0.12);
+      border-color: rgba(245, 197, 66, 0.35); color: var(--gold-1);
+      overflow: hidden; text-overflow: ellipsis; cursor: default;
+    }
+    .menu-toggle-btn {
+      width: 32px; height: 30px; border-radius: 9px; flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.25), rgba(180, 120, 10, 0.18));
+      border: 1.5px solid var(--gold-2); color: var(--gold-1);
+      font-size: 15px; font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .drawer-backdrop { position: fixed; inset: 0; z-index: 220; background: rgba(0, 0, 0, 0.28); }
+    .side-drawer {
+      position: fixed; top: 52px; left: 10px; z-index: 230;
+      width: 232px; max-height: 76dvh; overflow-y: auto;
+      background: linear-gradient(180deg, rgba(10, 34, 25, 0.96) 0%, rgba(5, 18, 13, 0.97) 100%);
+      backdrop-filter: blur(12px); border: 1.5px solid var(--gold-2); border-radius: 16px;
+      padding: 10px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
+      display: flex; flex-direction: column; gap: 6px; animation: drawerDrop 0.2s ease;
+    }
+    @keyframes drawerDrop { from { opacity: 0; transform: translateY(-10px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .drawer-item {
+      width: 100%; padding: 8px 10px; border-radius: 11px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f8fafc; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      cursor: pointer; text-align: right;
+    }
+    .drawer-item:active { transform: scale(0.98); }
+    .drawer-badge { font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #cbd5e1; }
+    .drawer-badge.on { background: rgba(34, 197, 94, 0.25); color: #4ade80; }
+
+    .music-card {
+      background: rgba(245, 197, 66, 0.08); border: 1px solid rgba(245, 197, 66, 0.35);
+      border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .music-title-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 900; color: var(--gold-1); }
+    .music-select {
+      width: 100%; padding: 5px 8px; border-radius: 8px;
+      background: rgba(5, 16, 12, 0.9); border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc; font-size: 11.5px; font-weight: 700; outline: none;
+    }
+    .music-controls { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 5px; }
+    .music-btn {
+      padding: 5px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .music-btn.play { background: linear-gradient(135deg, var(--gold-2), #d97706); color: #111827; border: none; }
+
+    /* ===== طاولة سلم التريكس العمودية (4 أعمدة مريحة للعين) ===== */
+    .trix-vboard { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; align-items: start; padding: 2px 0; }
+    .trix-vcol {
+      background: rgba(4, 15, 11, 0.52); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px; padding: 4px 2px 6px;
+      display: flex; flex-direction: column; align-items: center; min-height: 118px;
+    }
+    .trix-vhead {
+      display: flex; align-items: center; justify-content: center; gap: 3px;
+      font-size: 10px; font-weight: 900; color: var(--gold-1);
+      background: rgba(0, 0, 0, 0.45); border-radius: 8px;
+      padding: 1px 5px; margin-bottom: 5px; width: 92%;
+    }
+    .trix-vhead .vs { font-size: 13px; line-height: 1; }
+    .trix-vhead .vs.red { color: #f87171; }
+    .trix-vstack { display: flex; flex-direction: column; align-items: center; width: 100%; }
+    .trix-vempty {
+      width: 34px; height: 42px; border-radius: 7px; border: 1px dashed rgba(255, 255, 255, 0.22);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; color: rgba(255, 255, 255, 0.38); margin-top: 18px;
+    }
+    .trix-vcard {
+      width: 38px; height: 26px; border-radius: 7px;
+      background: linear-gradient(170deg, #ffffff 0%, #f1f5f9 100%);
+      color: var(--card-black); border: 1px solid #cbd5e1;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+      display: flex; align-items: center; justify-content: center; gap: 2px;
+      font-size: 11px; font-weight: 900; line-height: 1;
+      margin-top: -15px; position: relative; z-index: 1; transition: transform 0.16s ease;
+    }
+    .trix-vcard:first-child { margin-top: 0; }
+    .trix-vcard.red { color: var(--card-red); }
+    .trix-vcard.v-mid { width: 34px; height: 20px; font-size: 9.5px; opacity: 0.88; margin-top: -12px; z-index: 1; }
+    .trix-vcard.v-edge {
+      width: 42px; height: 32px; font-size: 13px; z-index: 5;
+      border: 1.5px solid var(--gold-2);
+      background: linear-gradient(170deg, #fffbeb 0%, #ffffff 72%);
+      box-shadow: 0 3px 9px rgba(0, 0, 0, 0.48);
+    }
+    .trix-vcard.v-edge:not(:first-child) { margin-top: -8px; }
+    .trix-vcard.v-latest { z-index: 9 !important; border: 2px solid #38bdf8 !important; box-shadow: 0 0 12px rgba(56, 189, 248, 0.95) !important; transform: scale(1.06); }
+
+    .ptt-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 3px; align-items: stretch; }
+    .ptt-row .ptt-btn { margin-top: 0; }
+    .exit-btn {
+      padding: 0 11px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(185, 28, 28, 0.85), rgba(127, 29, 29, 0.92));
+      border: 1px solid rgba(248, 113, 113, 0.55); color: #fee2e2;
+      font-size: 11.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+    }
+    .exit-btn:active { transform: scale(0.95); }
+        /* ===== v13.0 Visual Identity, Felt Texture, Bubbles, Fan Hand & Effects ===== */
+    .hero-title { font-family: 'Aref Ruqaa', serif !important; font-size: 32px !important; letter-spacing: 0.5px; }
+    .oval-watermark { font-family: 'Aref Ruqaa', serif !important; font-size: 46px !important; }
+    .oval-table::before {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(255, 245, 200, 0.11) 0%, transparent 56%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 2px, transparent 2px, transparent 5px);
+    }
+    .oval-table.fx-shake { animation: tableShake 0.42s ease; }
+    @keyframes tableShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px) rotate(-0.4deg); }
+      45% { transform: translateX(5px) rotate(0.4deg); }
+      70% { transform: translateX(-3px); }
+    }
+    .oval-table.fx-flash { box-shadow: 0 0 0 2.5px #fde047, 0 0 38px rgba(245, 197, 66, 0.72), inset 0 0 28px rgba(245, 197, 66, 0.35) !important; }
+    .table-toast { font-family: 'Aref Ruqaa', 'Tajawal', sans-serif !important; font-size: 14px !important; padding: 5px 16px !important; }
+
+    .seat-anchor { pointer-events: auto; }
+    .p-node { cursor: pointer; }
+    .p-node.muted-seat .p-avatar-ring { opacity: 0.52; border-color: #ef4444; }
+    .mute-dot {
+      position: absolute; top: -4px; right: -4px;
+      background: #dc2626; color: #fff; font-size: 8.5px; width: 15px; height: 15px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    }
+    .speech-bubble {
+      position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+      z-index: 35; pointer-events: none;
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      color: #111827; border: 1.5px solid var(--gold-2);
+      border-radius: 12px; padding: 3px 9px;
+      font-size: 10.5px; font-weight: 900; white-space: nowrap; max-width: 148px;
+      overflow: hidden; text-overflow: ellipsis;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48);
+      animation: bubblePop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+    .seat-anchor.top .speech-bubble { bottom: auto; top: calc(100% + 5px); }
+    @keyframes bubblePop { from { opacity: 0; transform: translateX(-50%) scale(0.75); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+
+    .hand-row { gap: 2px; padding: 2px 2px 0; }
+    .hand-card.fan-tilt { transform: rotate(var(--fan-rot, 0deg)) translateY(var(--fan-y, 0px)); }
+    .hand-card.playable.fan-tilt { transform: rotate(var(--fan-rot, 0deg)) translateY(calc(var(--fan-y, 0px) - 5px)); }
+    .hand-card.playable.fan-tilt:active { transform: translateY(-13px) scale(1.06) !important; }
+    .court-crown { position: absolute; top: 2px; right: 3px; font-size: 8px; opacity: 0.72; pointer-events: none; }
+
+    .ps-eaten { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 2px; }
+    .eaten-chip {
+      font-size: 8.5px; font-weight: 900; padding: 0 4px; border-radius: 5px;
+      background: rgba(239, 68, 68, 0.22); border: 1px solid rgba(248, 113, 113, 0.45); color: #fecaca;
+    }
+
+    .afk-banner {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      border: 1.5px solid #fde047; border-radius: 12px; padding: 7px 10px;
+      margin-bottom: 5px; text-align: center; cursor: pointer;
+      font-size: 12px; font-weight: 900; color: #fff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); animation: pulse 1.2s infinite;
+    }
+
+    .wait-seat.empty-pick { cursor: pointer; border-style: dashed; border-color: rgba(245, 197, 66, 0.42); transition: background 0.18s, transform 0.15s; }
+    .wait-seat.empty-pick:hover { background: rgba(245, 197, 66, 0.12); }
+    .wait-seat.empty-pick:active { transform: scale(0.97); }
+    .rank-chip {
+      font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 999px;
+      background: rgba(245, 197, 66, 0.18); border: 1px solid rgba(245, 197, 66, 0.45);
+      color: var(--gold-1); white-space: nowrap;
+    }
+    .rules-body li { margin-bottom: 6px; }
+    .rules-body b { color: var(--gold-1); }
+  </style>
+</head>
+<body data-theme="emerald">
+  <canvas id="confettiCanvas" class="hidden"></canvas>
+  <div id="reconnectBar" class="reconnect-bar hidden">⚠️ انقطع الاتصال... جاري إعادة الاتصال التلقائي بالخادم</div>
+
+  <!-- ======================================================
+       1. MODERN LOBBY SCREEN (Team/Solo on ALL 3 games)
+       ====================================================== -->
+  <div id="lobbyScreen" class="app-shell">
+    <div class="lobby-nav">
+      <div class="profile-pill" onclick="openProfileModal()" title="ملفك وإحصائياتك">
+        <div class="profile-avatar" id="profileAvatar">ث</div>
+        <span class="profile-name-text" id="profileNameDisplay">ثامر</span>
+        <span id="profileRankBadge" class="rank-chip">مبتدئ</span>
+      </div>
+      <div class="nav-actions">
+        <button class="circle-btn" onclick="cycleTheme()" title="تغيير لون الطاولة">🎨</button>
+        <button class="circle-btn" onclick="openRules('t41')" title="قوانين اللعب">📜</button>
+        <button id="lobbySfxBtn" class="circle-btn on" onclick="toggleSfx()" title="المؤثرات">🔔</button>
+        <button id="lobbyMusicBtn" class="circle-btn" onclick="openMusicModal()" title="مكتبة الطرب الشرقي">🎵</button>
+      </div>
+    </div>
+
+    <div class="hero-block">
+      <div class="hero-crest-wrap">
+        <img src="/logo.png" alt="برتيه" class="hero-crest" />
+      </div>
+      <h1 class="hero-title">برتيه</h1>
+      <p class="hero-sub">طرنيب 61 • الواحد وأربعين 41 • تريكس أونلاين</p>
+    </div>
+
+    <div id="inviteBannerCard" class="invite-card hidden">
+      <p id="inviteBannerText"></p>
+      <button class="btn btn-emerald" onclick="joinRoomDirect()">🚀 دخول مباشر إلى الطاولة الآن</button>
+    </div>
+
+    <div class="section-label">
+      <span>اختر اللعبة والنمط</span>
+      <span id="themeBadgeLabel" style="font-size:10.5px;color:#94a3b8;font-weight:700;">جوخ زمردي</span>
+    </div>
+
+    <div class="game-cards">
+      <div id="gc_tarneeb61" class="game-card selected" onclick="selectGameCard('tarneeb61')">
+        <div class="game-card-icon">👑</div>
+        <div class="game-card-body">
+          <div class="game-card-head">
+            <span class="game-card-title">طرنيب 61</span>
+            <span class="game-pill">61 نقطة • دقّة وكبوت</span>
+          </div>
+          <div class="game-card-desc">التوزيع الخماسي • إشارات الشريك • رصيد فردي وشرط إيجابية الشريك</div>
+          <div class="mode-switch" onclick="event.stopPropagation()">
+            <button id="m61_team" class="mode-chip active" onclick="setGameMode('tarneeb61','team')">شراكة</button>
+            <button id="m61_solo" class="mode-chip" onclick="setGameMode('tarneeb61','solo')">فردي</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="gc_tarneeb41" class="game-card" onclick="selectGameCard('tarneeb41')">
+        <div class="game-card-icon">✂️</div>
+        <div class="game-card-body">
+          <div class="game-card-head">
+            <span class="game-card-title">الواحد وأربعين 41</span>
+            <span class="game-pill">دبل ×2 من 5+</span>
+          </div>
+          <div class="game-card-desc">قطع الورق وكشف 4 ورقات (8.5 ث) • هل من مزيد؟ • رصيد فردي</div>
+          <div class="mode-switch" onclick="event.stopPropagation()">
+            <button id="m41_team" class="mode-chip active" onclick="setGameMode('tarneeb41','team')">شراكة</button>
+            <button id="m41_solo" class="mode-chip" onclick="setGameMode('tarneeb41','solo')">فردي</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="gc_trix" class="game-card" onclick="selectGameCard('trix')">
+        <div class="game-card-icon">🃏</div>
+        <div class="game-card-body">
+          <div class="game-card-head">
+            <span class="game-card-title">تريكس</span>
+            <span class="game-pill">4 ممالك • 5 طلبات</span>
+          </div>
+          <div class="game-card-desc">شيخ الكبة • البنات • الديناري • اللطوش • طلب التريكس</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;" onclick="event.stopPropagation()">
+            <div class="mode-switch" style="margin:0;">
+              <button id="mtx_team" class="mode-chip" onclick="setGameMode('trix','team')">شراكة</button>
+              <button id="mtx_solo" class="mode-chip active" onclick="setGameMode('trix','solo')">فردي</button>
+            </div>
+            <div class="mode-switch" style="margin:0;">
+              <button id="mtx_classic" class="mode-chip active" onclick="setTrixVariant('classic')">كلاسيك</button>
+              <button id="mtx_complex" class="mode-chip" onclick="setTrixVariant('complex')">كومبلكس ⚡</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-stack">
+      <button class="btn btn-gold" onclick="createRoom(true)">👑 إنشاء غرفة أصدقاء خاصة</button>
+      <div class="cta-row">
+        <button class="btn btn-glass" onclick="createRoom(false)">🌍 غرفة عامة</button>
+        <button class="btn btn-glass" onclick="openJoinModal()">🔑 انضمام برمز</button>
+      </div>
+      <button class="btn btn-glass" style="border-color:rgba(56,189,248,0.45);color:#bae6fd;" onclick="openTrainingModal()">🎓 تعلّم اللعب (وضع التدريب بالمدرّب الذكي)</button>
+    </div>
+
+    <div class="lobby-footer">
+      الإصدار 13.0 الاحترافي • <a href="/privacy.html" target="_blank">سياسة الخصوصية</a>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       2. WAIT ROOM SCREEN
+       ====================================================== -->
+  <div id="waitScreen" class="app-shell hidden">
+    <div class="hero-block" style="padding-top:16px;">
+      <div class="hero-crest-wrap" style="width:74px;height:74px;">
+        <img src="/logo.png" alt="برتيه" class="hero-crest" />
+      </div>
+      <h2 id="waitTitle" class="hero-title" style="font-size:22px;">غرفة برتيه</h2>
+    </div>
+    <div class="glass-panel">
+      <div style="text-align:center;font-size:12px;color:#94a3b8;font-weight:700;">رمز الدعوة للأصدقاء</div>
+      <div id="roomCodeBadge" class="code-display"></div>
+
+      <div class="cta-row" style="margin-bottom:10px;">
+        <button class="btn btn-sky" style="padding:10px;" onclick="copyInviteLink()">🔗 رابط مباشر</button>
+        <button class="btn btn-glass" style="padding:10px;" onclick="copyCode()">📋 نسخ الرمز</button>
+      </div>
+
+      <div id="waitSeats" class="wait-grid"></div>
+
+      <div class="wait-opt-box">
+        <div class="wait-opt-row">
+          <span style="font-size:12px;font-weight:800;color:#fde68a;">🧠 مستوى ذكاء البوتات</span>
+          <div class="mode-switch" style="margin:0;">
+            <button id="diff_pro" class="mode-chip active" onclick="setRoomDifficulty('pro')">محترف</button>
+            <button id="diff_medium" class="mode-chip" onclick="setRoomDifficulty('medium')">متوسط</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="waitDoublingBox" class="wait-opt-box hidden" style="border-color:rgba(245,197,66,0.38);">
+        <div class="wait-opt-row" style="margin-bottom:6px;">
+          <div>
+            <div style="font-size:12.5px;font-weight:900;color:#fef08a;">⚡ خيار التدبيل في تريكس (اختياري)</div>
+            <div id="waitDoublingSub" style="font-size:10.5px;color:#cbd5e1;">يتطلب موافقة جميع اللاعبين قبل بدء البرتيه</div>
+          </div>
+          <span id="waitDoublingBadge" class="game-pill">مغلق</span>
+        </div>
+        <button id="waitDoublingBtn" class="btn btn-glass" style="padding:8px;font-size:12.5px;" onclick="toggleDoublingVote()">⚡ تفعيل / الموافقة على التدبيل</button>
+      </div>
+
+      <div id="waitEatenBox" class="wait-opt-box hidden">
+        <div class="wait-opt-row">
+          <div>
+            <div style="font-size:12px;font-weight:800;color:#fde68a;">👁️ إظهار الختيار والبنات لدى كل لاعب</div>
+            <div style="font-size:10px;color:#94a3b8;">خيار قبل بدء البرتيه لمتابعة ما أُكل في الدق</div>
+          </div>
+          <button id="waitEatenBtn" class="mode-chip active" style="padding:4px 12px;" onclick="toggleShowEatenCards()">مفعّل ✅</button>
+        </div>
+      </div>
+
+      <button class="btn btn-emerald" onclick="startWithBots()">▶️ ابدأ اللعب الآن (إكمال بالبوتات)</button>
+      <button class="btn btn-glass" style="margin-top:8px;padding:9px;font-size:13px;" onclick="leaveToLobby()">← العودة إلى اللوبي</button>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       3. GAME TABLE SCREEN
+       ====================================================== -->
+  <div id="gameScreen" class="app-shell hidden">
+    <div class="game-top">
+      <div class="quick-bar-4">
+        <div id="infoText" class="qb-chip status">جولة 1</div>
+        <button class="qb-chip" onclick="openLedger()" title="الترتيب ودفتر التسجيل">📒 الترتيب</button>
+        <button class="qb-chip" onclick="openLastTrick()" title="آخر لطشة">👁️ اللطشة</button>
+        <button id="speedBtn" class="qb-chip" onclick="toggleGameSpeed()" title="تسريع اللعب">⚡</button>
+      </div>
+      <button id="menuToggleBtn" class="menu-toggle-btn" onclick="toggleGameDrawer()" title="القائمة والموسيقى">☰</button>
+    </div>
+
+    <!-- بطاقة تفاصيل منفصلة لكل لاعب (الاسم + الإجمالي + اللطوش/الدق + الشراء) -->
+    <div id="afkBanner" class="afk-banner hidden" onclick="reclaimMySeat()">🙋 البوت يلعب عنك مؤقتاً — اضغط هنا للعودة للعب فوراً</div>
+    <div id="coachBanner" class="coach-banner hidden"></div>
+    <div id="teamTotalsBar" class="team-totals-bar hidden"></div>
+    <div id="playerStrip" class="player-strip"></div>
+
+    <div class="timer-track"><div id="timerFill" class="timer-fill"></div></div>
+
+    <div class="arena-wrap">
+      <div class="oval-table">
+        <div class="oval-watermark">برتيه</div>
+        <div id="tableToast" class="table-toast hidden"></div>
+        <div id="trumpBadge" class="trump-badge hidden"></div>
+        <div class="seat-anchor top" id="seatTop"></div>
+        <div class="seat-anchor right" id="seatRight"></div>
+        <div class="seat-anchor left" id="seatLeft"></div>
+        <div class="seat-anchor bottom" id="seatBottom"></div>
+        <div class="center-stage" id="centerPanel"></div>
+      </div>
+      <div style="text-align:center;margin-top:7px;min-height:2px;" id="daqqaBar"></div>
+    </div>
+
+    <div class="hand-dock" id="handArea"></div>
+
+    <div class="chat-dock">
+      <div class="chat-log" id="chatLog"></div>
+      <div class="quick-row" id="quickRow"></div>
+      <div class="ptt-row">
+        <button id="pttBtn" class="ptt-btn"
+          onmousedown="startRecording(event)" onmouseup="stopRecording(event)" onmouseleave="stopRecording(event)"
+          ontouchstart="startRecording(event)" ontouchend="stopRecording(event)" ontouchcancel="stopRecording(event)">
+          🎙️ اضغط مطولاً للتحدث (6 ث)
+        </button>
+        <button class="exit-btn" onclick="openExitModal()" title="الخروج من الدق لطارئ">🚪 خروج</button>
+      </div>
+      <div class="free-row hidden" id="freeChatRow">
+        <input id="chatInput" placeholder="اكتب رسالة لأصدقائك..." />
+        <button class="btn btn-gold" onclick="sendFreeChat()">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       4. MODALS (Profile & Stats, Join, Last Trick, Ledger, Rules, Round Results)
+       ====================================================== -->
+  <div id="profileModal" class="modal-backdrop hidden" onclick="closeProfileModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 class="modal-title">👤 ملفك وإحصائياتك</h3>
+      <p class="modal-sub">تُحفظ إحصائياتك تلقائياً على جهازك</p>
+      <input id="nameInputModal" class="modal-input" maxlength="16" placeholder="اسمك على الطاولة" style="text-align:center;" />
+      <div id="statsGrid" class="stats-grid"></div>
+      <button class="btn btn-gold" onclick="confirmProfileModal()">حفظ الاسم</button>
+      <button class="btn btn-glass" style="margin-top:8px;" onclick="closeProfileModal()">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="joinModal" class="modal-backdrop hidden" onclick="closeJoinModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 class="modal-title">🔑 انضمام لغرفة أصدقاء</h3>
+      <p class="modal-sub">أدخل رمز الغرفة المكوّن من 5 أحرف</p>
+      <input id="joinCodeInput" class="modal-input" maxlength="8" placeholder="مثال: RPALE" style="text-transform:uppercase;text-align:center;letter-spacing:4px;" />
+      <button class="btn btn-emerald" onclick="joinRoomFromModal()">انضمام للطاولة</button>
+      <button class="btn btn-glass" style="margin-top:8px;" onclick="closeJoinModal()">إلغاء</button>
+    </div>
+  </div>
+
+  <div id="lastTrickModal" class="modal-backdrop hidden" onclick="closeLastTrick()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 class="modal-title">👁️ آخر لطشة</h3>
+      <div id="lastTrickContent" style="margin:10px 0;"></div>
+      <button class="btn btn-glass" onclick="closeLastTrick()">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="ledgerModal" class="modal-backdrop hidden" onclick="closeLedger()">
+    <div class="modal-box" style="max-width:430px;" onclick="event.stopPropagation()">
+      <h3 class="modal-title">📒 دفتر التسجيل</h3>
+      <p class="modal-sub">سجل الجولات السابقة في هذه البرتيه</p>
+      <div id="ledgerBody" class="ledger-wrap"></div>
+      <button class="btn btn-glass" onclick="closeLedger()">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="rulesModal" class="modal-backdrop hidden" onclick="closeRules()">
+    <div class="modal-box" style="max-width:420px;" onclick="event.stopPropagation()">
+      <h3 class="modal-title">📜 قوانين ألعاب برتيه</h3>
+      <div class="rules-tabs" style="margin-top:10px;">
+        <button id="rt_t41" class="rules-tab active" onclick="showRuleTab('t41')">الواحد وأربعين 41</button>
+        <button id="rt_t61" class="rules-tab" onclick="showRuleTab('t61')">طرنيب 61</button>
+        <button id="rt_trix" class="rules-tab" onclick="showRuleTab('trix')">تريكس</button>
+      </div>
+      <div id="rulesBody" class="rules-body"></div>
+      <button class="btn btn-glass" style="margin-top:12px;" onclick="closeRules()">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة وضع التدريب التفاعلي -->
+  <div id="trainingModal" class="modal-backdrop hidden" onclick="closeTrainingModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 class="modal-title">🎓 تعلّم اللعب (وضع التدريب)</h3>
+      <p class="modal-sub">اختر اللعبة لتبدأ جولة تدريبية حيّة مع المدرّب الذكي الذي يشرح لك أفضل ورقة ولماذا (بدون مؤقت وقت)</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin:12px 0;">
+        <button class="btn btn-gold" onclick="startTraining('tarneeb41_team')">✂️ تدريب الواحد وأربعين 41 (شراكة)</button>
+        <button class="btn btn-emerald" onclick="startTraining('tarneeb61_team')">👑 تدريب طرنيب 61 (شراكة)</button>
+        <button class="btn btn-sky" onclick="startTraining('trix_solo')">🃏 تدريب تريكس (4 ممالك)</button>
+      </div>
+      <button class="btn btn-glass" onclick="closeTrainingModal()">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- القائمة الجانبية العمودية المنبثقة -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden" onclick="closeGameDrawer()"></div>
+  <div id="gameDrawer" class="side-drawer hidden">
+    <div class="music-card">
+      <div class="music-title-row">
+        <span>🎵 مكتبة الطرب الشرقي</span>
+        <span id="drawerMusicState" style="font-size:10px;color:#94a3b8;">متوقف</span>
+      </div>
+      <select id="drawerTrackSelect" class="music-select" onchange="selectMusicTrack(Number(this.value))"></select>
+      <div class="music-controls">
+        <button class="music-btn" onclick="prevMusicTrack()" title="السابق">⏮</button>
+        <button id="drawerPlayBtn" class="music-btn play" onclick="toggleMusic()">▶️ تشغيل</button>
+        <button class="music-btn" onclick="nextMusicTrack()" title="التالي">⏭</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:#cbd5e1;">
+        <span>🔈</span>
+        <input id="drawerVolRange" type="range" min="5" max="100" value="45" style="flex:1;" oninput="setMusicVolume(this.value)" />
+      </div>
+    </div>
+    <button class="drawer-item" onclick="toggleSfx()"><span>🔔 المؤثرات الصوتية</span><span id="drawerSfxBadge" class="drawer-badge on">مفعّل</span></button>
+    <button class="drawer-item" onclick="toggleVoiceAutoPlay()"><span>🔊 صوت اللاعبين</span><span id="drawerVoiceBadge" class="drawer-badge on">مفعّل</span></button>
+    <button class="drawer-item" onclick="cycleTheme()"><span>🎨 لون الجوخ</span><span id="drawerThemeBadge" class="drawer-badge">زمردي</span></button>
+    <button class="drawer-item" onclick="closeGameDrawer();openRules()"><span>📜 قوانين اللعب</span><span class="drawer-badge">عرض</span></button>
+    <button class="drawer-item" onclick="closeGameDrawer();copyInviteLink()"><span>🔗 نسخ رابط الدعوة</span><span class="drawer-badge">مشاركة</span></button>
+  </div>
+
+  <!-- نافذة مكتبة الطرب الشرقي (للّوبي) -->
+  <div id="musicModal" class="modal-backdrop hidden" onclick="closeMusicModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 class="modal-title">🎵 مكتبة الطرب الشرقي</h3>
+      <p class="modal-sub">8 معزوفات شرقية هادئة مستوحاة من زمن الفن الجميل</p>
+      <div class="music-card" style="text-align:right;margin:10px 0 12px;">
+        <div class="music-title-row">
+          <span id="modalTrackName">ليالي الحجاز</span>
+          <span id="modalMusicState" style="font-size:10.5px;color:#94a3b8;">متوقف</span>
+        </div>
+        <select id="modalTrackSelect" class="music-select" onchange="selectMusicTrack(Number(this.value))"></select>
+        <div class="music-controls">
+          <button class="music-btn" onclick="prevMusicTrack()">⏮ السابق</button>
+          <button id="modalPlayBtn" class="music-btn play" onclick="toggleMusic()">▶️ تشغيل</button>
+          <button class="music-btn" onclick="nextMusicTrack()">التالي ⏭</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#cbd5e1;margin-top:2px;">
+          <span>مستوى الصوت</span>
+          <input id="modalVolRange" type="range" min="5" max="100" value="45" style="flex:1;" oninput="setMusicVolume(this.value)" />
+        </div>
+      </div>
+      <button class="btn btn-glass" onclick="closeMusicModal()">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد الخروج الطارئ -->
+  <div id="exitConfirmModal" class="modal-backdrop hidden" onclick="closeExitModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 class="modal-title">🚪 الخروج من الدق</h3>
+      <p class="modal-sub">هل لديك طارئ وتريد مغادرة الطاولة الآن؟ سيستلم البوت مقعدك فوراً ليكمل باقي اللاعبين بدون توقف.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+        <button class="btn" style="background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;" onclick="confirmEmergencyExit()">نعم، غادر الطاولة الآن</button>
+        <button class="btn btn-glass" onclick="closeExitModal()">إلغاء والعودة للعب</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="roundResultModal"  class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 id="rrTitle" class="modal-title">📊 نتائج الجولة</h3>
+      <p id="rrSub" class="modal-sub"></p>
+      <div id="rrList" class="rank-list"></div>
+      <div id="rrActions" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    const socket = io();
+    let state = null;
+    let selectedGameBase = 'tarneeb61';
+    const gameModes = { tarneeb61: 'team', tarneeb41: 'team', trix: 'solo' };
+    let invitedRoomCode = '';
+    let daqqaArmed = false;
+    let voiceAutoPlay = true;
+    let sfxOn = true;
+    let lastTurnNotified = -1;
+    let lastEventKey = '';
+    let timerInterval = null;
+    let moveLocked = false;
+    let statsRecordedGameKey = '';
+
+    // ===== Themes (أخضر زمردي / أزرق ملكي / عنابي فاخر) =====
+    const THEMES = [
+      { id: 'emerald', label: 'جوخ زمردي' },
+      { id: 'royal', label: 'أزرق ملكي' },
+      { id: 'burgundy', label: 'عنابي فاخر' },
+      { id: 'damascus', label: 'مقهى دمشقي' }
+    ];
+    let trixVariant = 'classic';
+    const mutedSeats = new Set();
+    const seatBubbles = {};
+    let currentThemeIdx = 0;
+
+    function applyTheme(idx) {
+      currentThemeIdx = idx % THEMES.length;
+      const t = THEMES[currentThemeIdx];
+      document.body.setAttribute('data-theme', t.id);
+      localStorage.setItem('barteh_theme', t.id);
+      const badge = document.getElementById('themeBadgeLabel');
+      if (badge) badge.innerText = t.label;
+      const dBadge = document.getElementById('drawerThemeBadge');
+      if (dBadge) dBadge.innerText = t.label;
+    }
+    function cycleTheme() {
+      applyTheme((currentThemeIdx + 1) % THEMES.length);
+    }
+
+    // ===== Personal Stats (localStorage) =====
+    function getStats() {
+      try {
+        return JSON.parse(localStorage.getItem('barteh_stats') || '{"games":0,"wins":0,"kaboots":0,"best":0}');
+      } catch { return { games: 0, wins: 0, kaboots: 0, best: 0 }; }
+    }
+    function recordMatchStats(g, mySeat) {
+      const key = `${state.code}_${g.round}_${g.winner}`;
+      if (statsRecordedGameKey === key) return;
+      statsRecordedGameKey = key;
+      const st = getStats();
+      st.games++;
+      const myScore = (g.scores && g.scores[mySeat]) || 0;
+      if (myScore > st.best) st.best = myScore;
+      if (g.winnerSeats && g.winnerSeats.includes(mySeat)) st.wins++;
+      localStorage.setItem('barteh_stats', JSON.stringify(st));
+    }
+
+    let playerId = localStorage.getItem('barteh_pid');
+    if (!playerId) {
+      playerId = 'p_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('barteh_pid', playerId);
+    }
+
+    function getPlayerName() {
+      return (localStorage.getItem('barteh_name') || 'ثامر').trim() || 'ثامر';
+    }
+    function getPlayerRank(st) {
+      const w = (st && st.wins) || 0;
+      if (w >= 40) return '👑 ملك البرتيه';
+      if (w >= 20) return '💎 باشا الشدة';
+      if (w >= 8) return '🎯 معلّم طاولة';
+      if (w >= 2) return '⭐ هاوي';
+      return '🌱 مبتدئ';
+    }
+    function syncProfileUI() {
+      const n = getPlayerName();
+      document.getElementById('profileNameDisplay').innerText = n;
+      document.getElementById('profileAvatar').innerText = n.charAt(0);
+      const rk = document.getElementById('profileRankBadge');
+      if (rk) rk.innerText = getPlayerRank(getStats());
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncProfileUI();
+      initMusicSelectors();
+      const savedTheme = localStorage.getItem('barteh_theme');
+      const tIdx = THEMES.findIndex(t => t.id === savedTheme);
+      applyTheme(tIdx >= 0 ? tIdx : 0);
+
+      const params = new URLSearchParams(window.location.search);
+      const inv = params.get('room');
+      if (inv) {
+        invitedRoomCode = inv.trim().toUpperCase();
+        document.getElementById('joinCodeInput').value = invitedRoomCode;
+        document.getElementById('inviteBannerText').innerHTML = `🎉 تمت دعوتك إلى غرفة <b>${invitedRoomCode}</b>`;
+        document.getElementById('inviteBannerCard').classList.remove('hidden');
+      }
+    });
+
+    function selectGameCard(base) {
+      selectedGameBase = base;
+      ['tarneeb61', 'tarneeb41', 'trix'].forEach(k => {
+        document.getElementById('gc_' + k).classList.toggle('selected', k === base);
+      });
+    }
+
+    function setGameMode(base, m) {
+      gameModes[base] = m;
+      selectGameCard(base);
+      const prefix = base === 'tarneeb61' ? 'm61_' : (base === 'tarneeb41' ? 'm41_' : 'mtx_');
+      document.getElementById(prefix + 'team').classList.toggle('active', m === 'team');
+      document.getElementById(prefix + 'solo').classList.toggle('active', m === 'solo');
+    }
+
+    function setTrixVariant(v) {
+      trixVariant = v === 'complex' ? 'complex' : 'classic';
+      selectGameCard('trix');
+      document.getElementById('mtx_classic').classList.toggle('active', trixVariant === 'classic');
+      document.getElementById('mtx_complex').classList.toggle('active', trixVariant === 'complex');
+    }
+    function getSelectedGameId() {
+      if (selectedGameBase === 'trix' && trixVariant === 'complex') {
+        return `trix_complex_${gameModes.trix}`;
+      }
+      return `${selectedGameBase}_${gameModes[selectedGameBase]}`;
+    }
+
+    function openProfileModal() {
+      document.getElementById('nameInputModal').value = getPlayerName();
+      const st = getStats();
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-tile"><div class="stat-val">${st.games}</div><div class="stat-lbl">برتيات لعبتها</div></div>
+        <div class="stat-tile"><div class="stat-val">${st.wins}</div><div class="stat-lbl">انتصارات 🏆</div></div>
+        <div class="stat-tile"><div class="stat-val">${st.best}</div><div class="stat-lbl">أعلى رصيد</div></div>
+        <div class="stat-tile"><div class="stat-val">${st.games ? Math.round((st.wins / st.games) * 100) : 0}%</div><div class="stat-lbl">نسبة الفوز</div></div>
+        <div class="stat-tile" style="grid-column:span 2;border-color:rgba(245,197,66,0.45);"><div class="stat-val" style="font-size:15px;">${getPlayerRank(st)}</div><div class="stat-lbl">رتبتك الحالية في برتيه</div></div>`;
+      document.getElementById('profileModal').classList.remove('hidden');
+    }
+    function closeProfileModal() { document.getElementById('profileModal').classList.add('hidden'); }
+    function confirmProfileModal() {
+      const v = document.getElementById('nameInputModal').value.trim() || 'لاعب';
+      localStorage.setItem('barteh_name', v);
+      syncProfileUI();
+      closeProfileModal();
+    }
+
+    function openJoinModal() {
+      document.getElementById('joinModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('joinCodeInput').focus(), 60);
+    }
+    function closeJoinModal() { document.getElementById('joinModal').classList.add('hidden'); }
+    function leaveToLobby() { window.location.href = '/'; }
+
+    // ===== Reconnect handling =====
+    socket.on('disconnect', () => document.getElementById('reconnectBar').classList.remove('hidden'));
+    socket.on('connect', () => {
+      document.getElementById('reconnectBar').classList.add('hidden');
+      if (state && state.code) {
+        socket.emit('join_room', { code: state.code, playerName: getPlayerName(), playerId });
+      }
+    });
+
+    // ===== Eastern Classical Music Library (8 Maqam Melodies, Safe for Google Play) =====
+    let audioCtx = null, musicOn = false, musicTimer = null, noteStep = 0;
+    let currentTrackIdx = Number(localStorage.getItem('barteh_track') || 0) % 8;
+    let musicVolume = Number(localStorage.getItem('barteh_vol') || 45) / 100;
+
+    const ORIENTAL_TRACKS = [
+      { name: 'ليالي الحجاز (عود هادئ)', tempo: 920, wave: 'triangle', notes: [293.66, 311.13, 369.99, 392.00, 440.00, 392.00, 369.99, 311.13, 293.66, 261.63, 293.66, 369.99] },
+      { name: 'سهرة بياتي (طرب كلاسيكي)', tempo: 980, wave: 'sine', notes: [293.66, 320.24, 349.23, 392.00, 440.00, 392.00, 349.23, 320.24, 293.66, 261.63, 320.24, 293.66] },
+      { name: 'نسيم النهاوند (رومانسي)', tempo: 1050, wave: 'sine', notes: [261.63, 293.66, 311.13, 349.23, 392.00, 415.30, 392.00, 349.23, 311.13, 293.66, 246.94, 261.63] },
+      { name: 'طرب الراست (جلسة أصيلة)', tempo: 900, wave: 'triangle', notes: [261.63, 293.66, 320.24, 349.23, 392.00, 440.00, 480.00, 523.25, 440.00, 392.00, 349.23, 320.24] },
+      { name: 'هدوء الصبا (شجن ناعم)', tempo: 1120, wave: 'sine', notes: [293.66, 320.24, 349.23, 369.99, 349.23, 320.24, 293.66, 440.00, 369.99, 349.23, 320.24, 293.66] },
+      { name: 'جلسة الشام (مقام الكرد)', tempo: 940, wave: 'triangle', notes: [293.66, 311.13, 349.23, 392.00, 440.00, 466.16, 440.00, 392.00, 349.23, 311.13, 293.66, 261.63] },
+      { name: 'سمر العود (مقام العجم)', tempo: 880, wave: 'triangle', notes: [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 392.00, 329.63, 349.23, 293.66, 329.63, 261.63] },
+      { name: 'وتر السيكاه (مقهى شرقي)', tempo: 1000, wave: 'sine', notes: [320.24, 349.23, 392.00, 440.00, 466.16, 440.00, 392.00, 349.23, 320.24, 293.66, 320.24, 392.00] }
+    ];
+
+    function initMusicSelectors() {
+      const opts = ORIENTAL_TRACKS.map((t, i) => `<option value="${i}">${i + 1}. ${t.name}</option>`).join('');
+      ['drawerTrackSelect', 'modalTrackSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.innerHTML = opts; el.value = String(currentTrackIdx); }
+      });
+      const volPct = Math.round(musicVolume * 100);
+      ['drawerVolRange', 'modalVolRange'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = String(volPct);
+      });
+      syncMusicUI();
+    }
+
+    function syncMusicUI() {
+      const tr = ORIENTAL_TRACKS[currentTrackIdx];
+      const lbl = musicOn ? 'يعزف 🎶' : 'متوقف';
+      const btnTxt = musicOn ? '⏸ إيقاف' : '▶️ تشغيل';
+      if (document.getElementById('drawerMusicState')) document.getElementById('drawerMusicState').innerText = lbl;
+      if (document.getElementById('modalMusicState')) document.getElementById('modalMusicState').innerText = lbl;
+      if (document.getElementById('modalTrackName')) document.getElementById('modalTrackName').innerText = tr.name;
+      if (document.getElementById('drawerPlayBtn')) document.getElementById('drawerPlayBtn').innerText = btnTxt;
+      if (document.getElementById('modalPlayBtn')) document.getElementById('modalPlayBtn').innerText = btnTxt;
+      if (document.getElementById('lobbyMusicBtn')) document.getElementById('lobbyMusicBtn').classList.toggle('on', musicOn);
+      ['drawerTrackSelect', 'modalTrackSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = String(currentTrackIdx);
+      });
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSfx(type) {
+      if (!sfxOn) return;
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        if (type === 'deal') {
+          [0, 0.05, 0.1, 0.15].forEach(d => {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(340, now + d);
+            osc.frequency.exponentialRampToValueAtTime(120, now + d + 0.04);
+            gain.gain.setValueAtTime(0.05, now + d);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + d + 0.045);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + d); osc.stop(now + d + 0.05);
+          });
+        } else if (type === 'card') {
+          const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.06);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.08);
+        } else if (type === 'daqqa') {
+          [0, 0.11].forEach(delay => {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(155, now + delay);
+            osc.frequency.exponentialRampToValueAtTime(58, now + delay + 0.09);
+            gain.gain.setValueAtTime(0.45, now + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.11);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + delay); osc.stop(now + delay + 0.12);
+          });
+        } else if (type === 'turn') {
+          const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(880, now + 0.07);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.23);
+        } else if (type === 'celebrate') {
+          [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, idx) => {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.14, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.36);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.11); osc.stop(now + idx * 0.11 + 0.38);
+          });
+        } else if (type === 'win') {
+          [523.25, 659.25, 783.99].forEach((f, idx) => {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.1, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.28);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.09); osc.stop(now + idx * 0.09 + 0.3);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function playSoftNote(freq, wave = 'triangle') {
+      if (!audioCtx || !musicOn) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave; osc2.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 0.5, now);
+      const peak = Math.max(0.005, 0.065 * musicVolume);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(peak, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(peak * 0.45, now + 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+      osc.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc2.start(now); osc.stop(now + 1.2); osc2.stop(now + 1.2);
+    }
+
+    function startCurrentTrackLoop() {
+      if (musicTimer) clearInterval(musicTimer);
+      const tr = ORIENTAL_TRACKS[currentTrackIdx];
+      noteStep = 0;
+      playSoftNote(tr.notes[noteStep++ % tr.notes.length], tr.wave);
+      musicTimer = setInterval(() => { playSoftNote(tr.notes[noteStep++ % tr.notes.length], tr.wave); }, tr.tempo);
+    }
+
+    function toggleMusic() {
+      ensureAudio();
+      musicOn = !musicOn;
+      if (musicOn) startCurrentTrackLoop();
+      else if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+      syncMusicUI();
+    }
+
+    function selectMusicTrack(idx) {
+      currentTrackIdx = (idx + ORIENTAL_TRACKS.length) % ORIENTAL_TRACKS.length;
+      localStorage.setItem('barteh_track', String(currentTrackIdx));
+      if (musicOn) startCurrentTrackLoop();
+      syncMusicUI();
+    }
+    function nextMusicTrack() { selectMusicTrack(currentTrackIdx + 1); }
+    function prevMusicTrack() { selectMusicTrack(currentTrackIdx - 1); }
+    function setMusicVolume(val) {
+      musicVolume = Math.max(0.05, Math.min(1, Number(val) / 100));
+      localStorage.setItem('barteh_vol', String(Math.round(musicVolume * 100)));
+      ['drawerVolRange', 'modalVolRange'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = String(Math.round(musicVolume * 100));
+      });
+    }
+
+    function toggleSfx() {
+      sfxOn = !sfxOn;
+      if (document.getElementById('lobbySfxBtn')) document.getElementById('lobbySfxBtn').classList.toggle('on', sfxOn);
+      const b = document.getElementById('drawerSfxBadge');
+      if (b) { b.innerText = sfxOn ? 'مفعّل' : 'مغلق'; b.classList.toggle('on', sfxOn); }
+      if (sfxOn) playSfx('card');
+    }
+
+    function toggleVoiceAutoPlay() {
+      voiceAutoPlay = !voiceAutoPlay;
+      const b = document.getElementById('drawerVoiceBadge');
+      if (b) { b.innerText = voiceAutoPlay ? 'مفعّل' : 'مغلق'; b.classList.toggle('on', voiceAutoPlay); }
+    }
+
+    function toggleGameDrawer() {
+      const dr = document.getElementById('gameDrawer'), bk = document.getElementById('drawerBackdrop');
+      const open = dr.classList.contains('hidden');
+      dr.classList.toggle('hidden', !open); bk.classList.toggle('hidden', !open);
+      if (open) syncMusicUI();
+    }
+    function closeGameDrawer() {
+      document.getElementById('gameDrawer').classList.add('hidden');
+      document.getElementById('drawerBackdrop').classList.add('hidden');
+    }
+    function openMusicModal() { syncMusicUI(); document.getElementById('musicModal').classList.remove('hidden'); }
+    function closeMusicModal() { document.getElementById('musicModal').classList.add('hidden'); }
+    function openExitModal() { document.getElementById('exitConfirmModal').classList.remove('hidden'); }
+    function closeExitModal() { document.getElementById('exitConfirmModal').classList.add('hidden'); }
+    function confirmEmergencyExit() {
+      closeExitModal();
+      if (state && state.code) socket.emit('leave_room', { code: state.code });
+      window.location.href = '/';
+    }
+
+    // ===== Push-to-Talk =====
+    let mediaRecorder = null, audioChunks = [], recTimeout = null, isRecording = false;
+    async function startRecording(e) {
+      if (e) e.preventDefault();
+      if (isRecording || !state) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) audioChunks.push(ev.data); };
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          if (!audioChunks.length) return;
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64 = reader.result.split(',')[1];
+            if (base64 && base64.length > 500) {
+              socket.emit('voice_note', { code: state.code, audioBase64: base64, mimeType: blob.type });
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+        mediaRecorder.start();
+        isRecording = true;
+        const btn = document.getElementById('pttBtn');
+        btn.classList.add('recording');
+        btn.innerText = '🔴 جاري التسجيل... اترك الزر للإرسال';
+        recTimeout = setTimeout(() => stopRecording(), 6000);
+      } catch {
+        alert('لم يتم تفعيل الميكروفون. يمكنك مواصلة اللعب والدردشة الكتابية بشكل طبيعي.');
+      }
+    }
+    function stopRecording(e) {
+      if (e) e.preventDefault();
+      if (!isRecording) return;
+      isRecording = false;
+      clearTimeout(recTimeout);
+      const btn = document.getElementById('pttBtn');
+      btn.classList.remove('recording');
+      btn.innerText = '🎙️ اضغط مطولاً للتحدث (حتى 6 ثوانٍ)';
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    }
+    function playBase64Audio(b64, mime) {
+      new Audio(`data:${mime || 'audio/webm'};base64,${b64}`).play().catch(() => {});
+    }
+
+    // ===== Room Actions =====
+    function createRoom(isPrivate) {
+      ensureAudio();
+      socket.emit('create_room', { gameId: getSelectedGameId(), playerName: getPlayerName(), isPrivate, playerId });
+    }
+    function joinRoomDirect() {
+      ensureAudio();
+      socket.emit('join_room', { code: invitedRoomCode, playerName: getPlayerName(), playerId });
+    }
+    function joinRoomFromModal() {
+      const code = document.getElementById('joinCodeInput').value.trim();
+      if (!code) return;
+      ensureAudio();
+      closeJoinModal();
+      socket.emit('join_room', { code, playerName: getPlayerName(), playerId });
+    }
+    let selectedDoubleIds = new Set();
+    function openTrainingModal() { document.getElementById('trainingModal').classList.remove('hidden'); }
+    function closeTrainingModal() { document.getElementById('trainingModal').classList.add('hidden'); }
+    function startTraining(gameId) {
+      ensureAudio();
+      closeTrainingModal();
+      socket.emit('create_room', { gameId, playerName: getPlayerName(), isPrivate: true, playerId, botDifficulty: 'pro', isTraining: true });
+    }
+    function switchSeat(idx) { if (state && !state.started) socket.emit('switch_seat', { code: state.code, targetSeat: idx }); }
+    function toggleShowEatenCards() { if (state && !state.started) socket.emit('toggle_show_eaten', { code: state.code }); }
+    function reclaimMySeat() { if (state && state.code) socket.emit('reclaim_seat', { code: state.code }); }
+    function toggleMuteSeat(seatIdx) {
+      if (!state || seatIdx === state.mySeat) return;
+      if (mutedSeats.has(seatIdx)) { mutedSeats.delete(seatIdx); showTableToast('🔊 تم إلغاء كتم اللاعب'); }
+      else { mutedSeats.add(seatIdx); showTableToast('🔇 تم كتم هذا اللاعب محلياً'); }
+      renderGame();
+    }
+    function triggerTableFx(shake = true, flash = true) {
+      const tbl = document.querySelector('.oval-table');
+      if (!tbl) return;
+      if (shake) { tbl.classList.remove('fx-shake'); void tbl.offsetWidth; tbl.classList.add('fx-shake'); }
+      if (flash) { tbl.classList.add('fx-flash'); setTimeout(() => tbl.classList.remove('fx-flash'), 650); }
+    }
+    function shareMatchResult() {
+      if (!state || !state.gameState) return;
+      const g = state.gameState;
+      const names = state.seats.map((p, i) => p ? p.name : `مقعد ${i + 1}`);
+      const rows = (g.roundBreakdown || []).map((r, i) => `${i + 1}. ${names[r.seat]}: ${r.total}`).join('\n');
+      const txt = `🏆 نتيجة برتيه (${state.gameName})\nالفائز: ${g.winner}\n${rows}\nالعب معنا على برتيه: ${window.location.origin}`;
+      if (navigator.share) {
+        navigator.share({ title: 'نتيجة برتيه', text: txt }).catch(() => { navigator.clipboard.writeText(txt); alert('تم نسخ ملخص النتيجة!'); });
+      } else {
+        navigator.clipboard.writeText(txt); alert('تم نسخ ملخص النتيجة للمشاركة على واتساب!');
+      }
+    }
+    function toggleDoublingVote() { socket.emit('toggle_doubling_vote', { code: state.code }); }
+    function setRoomDifficulty(diff) { socket.emit('set_bot_difficulty', { code: state.code, difficulty: diff }); }
+    function toggleGameSpeed() {
+      if (!state) return;
+      const next = state.speedMode === 'fast' ? 'normal' : 'fast';
+      socket.emit('set_game_speed', { code: state.code, speed: next });
+      showTableToast(next === 'fast' ? '⚡ تم تفعيل اللعب السريع' : '🐢 العودة للسرعة العادية');
+    }
+    function haptic(ms = 18) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+    let toastTimer = null;
+    function showTableToast(msg) {
+      const el = document.getElementById('tableToast');
+      if (!el) return;
+      el.innerText = msg; el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+    function toggleDoubleCardPick(cid) {
+      if (selectedDoubleIds.has(cid)) selectedDoubleIds.delete(cid);
+      else selectedDoubleIds.add(cid);
+      renderGame();
+    }
+    function submitTrixDoubles(skip = false) {
+      const ids = skip ? [] : Array.from(selectedDoubleIds);
+      selectedDoubleIds.clear();
+      sendAction({ type: 'TRIX_DOUBLE', cardIds: ids });
+    }
+    function startWithBots() { socket.emit('start_with_bots', { code: state.code }); }
+    function rematchRoom() { socket.emit('rematch_room', { code: state.code }); }
+    function sendAction(action) { socket.emit('game_action', { code: state.code, action }); }
+    function sendQuick(i) { socket.emit('send_chat', { code: state.code, quickIndex: i }); }
+    function sendFreeChat() {
+      const inp = document.getElementById('chatInput');
+      if (inp.value.trim()) {
+        socket.emit('send_chat', { code: state.code, text: inp.value.trim() });
+        inp.value = '';
+      }
+    }
+    function copyInviteLink() {
+      const url = `${window.location.origin}/?room=${state.code}`;
+      if (navigator.share) {
+        navigator.share({ title: 'دعوة للعبة برتيه', text: 'تعال نلعب شدة على برتيه!', url }).catch(() => {
+          navigator.clipboard.writeText(url); alert('تم نسخ رابط الدعوة المباشر!');
+        });
+      } else {
+        navigator.clipboard.writeText(url); alert('تم نسخ رابط الدعوة المباشر!');
+      }
+    }
+    function copyCode() { navigator.clipboard.writeText(state.code); alert('تم نسخ الرمز: ' + state.code); }
+
+    // ===== Last Trick, Ledger & Rules =====
+    function openLastTrick() {
+      const lt = state && state.gameState && state.gameState.lastTrick;
+      const box = document.getElementById('lastTrickContent');
+      if (!lt) {
+        box.innerHTML = '<p style="color:#94a3b8;font-size:13px;">لا توجد لطشة مكتملة بعد في هذه الجولة.</p>';
+      } else {
+        const names = state.seats.map((p, i) => p ? p.name : `مقعد ${i + 1}`);
+        box.innerHTML = `<div class="trick-row">${lt.cards.map(t =>
+          `<div class="trick-slot">${renderCardEl(t.card, '')}<span class="trick-owner">${names[t.seat]}</span></div>`
+        ).join('')}</div><p style="margin:10px 0 0;font-size:13px;color:#4ade80;">أكلها: <b>${names[lt.winnerSeat]}</b></p>`;
+      }
+      document.getElementById('lastTrickModal').classList.remove('hidden');
+    }
+    function closeLastTrick() { document.getElementById('lastTrickModal').classList.add('hidden'); }
+
+    function openLedger() {
+      const hist = (state && state.gameState && state.gameState.roundHistory) || [];
+      const names = state.seats.map((p, i) => p ? p.name : `مقعد ${i + 1}`);
+      const body = document.getElementById('ledgerBody');
+      if (!hist.length) {
+        body.innerHTML = '<p style="color:#94a3b8;font-size:13px;">لم تنتهِ أي جولة بعد — ستظهر نتائج كل دق هنا تلقائياً.</p>';
+      } else {
+        const headCols = names.map(n => `<th>${n}</th>`).join('');
+        const rowsHtml = hist.map(h => {
+          const cells = [0, 1, 2, 3].map(sIdx => {
+            const r = h.rows.find(x => x.seat === sIdx);
+            if (!r) return '<td>—</td>';
+            const cls = r.delta > 0 ? 'ledger-delta-pos' : (r.delta < 0 ? 'ledger-delta-neg' : '');
+            const dTxt = r.delta > 0 ? `+${r.delta}` : String(r.delta);
+            return `<td><div class="${cls}">${dTxt}</div><div style="font-size:10px;color:#94a3b8;">${r.total}</div></td>`;
+          }).join('');
+          return `<tr><td style="text-align:right;font-weight:700;color:#fde68a;">${h.label}</td>${cells}</tr>`;
+        }).join('');
+        body.innerHTML = `<table class="ledger-table"><thead><tr><th>الجولة</th>${headCols}</tr></thead><tbody>${rowsHtml}</tbody></table>`;
+      }
+      document.getElementById('ledgerModal').classList.remove('hidden');
+    }
+    function closeLedger() { document.getElementById('ledgerModal').classList.add('hidden'); }
+
+    const RULES_CONTENT = {
+      t41: `
+        <ul>
+          <li><b>الشراكة والفردي:</b> متاحة بنمطي <b>شراكة</b> أو <b>فردي</b>، والهدف الوصول إلى <b>41 نقطة</b>.</li>
+          <li><b>الرصيد الفردي وشرط الفوز بالشراكة:</b> يُسجّل رصيد كل لاعب على حدة (الكسر لا يخصم من الشريك). للفوز في الشراكة يُجمع رصيد الشريكين معاً للوصول إلى <b>41+</b> بشرط أن يكون رصيد <b>كلا الشريكين إيجابياً (أكبر من 0)</b>، وإلا يستمر اللعب. في الفردي يفوز من يصل بمفرده لـ <b>+41</b>.</li>
+          <li><b>شرط الـ +30:</b> أي لاعب يصل رصيده إلى <b>+30 نقطة فأكثر</b> يجب أن يطلب <b>3 لطوش على الأقل</b>.</li>
+          <li><b>القطع وكشف 4 ورقات:</b> يقطع الخصم الورق لتُفتح ورقة الطرنيب للموزّع، وتُكشف آخر 4 ورقات لمدة <b>8.5 ثوانٍ</b> لمرة واحدة فقط.</li>
+          <li><b>إعادة الفتّة التلقائية:</b> إذا لم يحصل لاعب على صور (J/Q/K) أو حصل على أكثر من 9 ورقات من نوع واحد/طرنيب.</li>
+          <li><b>المزايدة و"هل من مزيد؟" والدبل ×2:</b> الطلب من 2 إلى 13 بمجموع 11 على الأقل (وإلا يُسأل الجميع "هل من مزيد؟")، وأي طلب من <b>5 فأكثر يُضرب ×2</b> نجاحاً أو كسراً.</li>
+        </ul>`,
+      t61: `
+        <ul>
+          <li><b>الشراكة والفردي:</b> متاحة بنمطي <b>شراكة</b> أو <b>فردي</b> حتى <b>61 نقطة</b>. في الشراكة يُجمع رصيد الشريكين معاً للوصول إلى <b>61+</b> بشرط أن يكون كلاهما إيجابياً (أكبر من 0) مع حماية رصيد الشريك عند الكسر. في الفردي يفوز من يصل بمفرده إلى <b>+61</b>.</li>
+          <li><b>التوزيع الخماسي:</b> فوق، تحت، قلوب، فتّة، واحد فوق واحد تحت.</li>
+          <li><b>الدقّة 👊 والكبوت:</b> الدقّة لطلب نوع من الشريك، الكبوت = +20 نقطة، وطلب 61 = +61 أو -61.</li>
+        </ul>`,
+      trix: `
+        <ul>
+          <li><b>كلاسيك أو كومبلكس (فردي أو شراكة):</b> في كلاسيك 5 طلبات لكل مملكة، وفي <b>كومبلكس</b> طلبان فقط (كومبلكس يجمع كل السوالب بدق واحد سريع + تريكس).</li>
+          <li><b>الحساب:</b> شيخ الكبة (-75)، البنات (-25)، الديناري (-10)، اللطوش (-15)، وطلب التريكس (+200 / +150 / +100 / +50).</li>
+          <li><b>الإنهاء الفوري الذكي:</b> عند أكل شيخ الكبة، أو اكتمال أكل البنات الـ 4، أو أوراق الديناري الـ 13، تكتمل اللطشة وتبقى ظاهرة <b>3 ثوانٍ</b> ليراها الجميع ثم ينتهي الدق فوراً.</li>
+          <li><b>التدبيل الاختياري (×2):</b> يمكن تفعيله قبل بدء البرتيه بموافقة جميع اللاعبين؛ يتيح تدبيل شيخ الكبة (-150/+75) أو البنات (-50/+25).</li>
+          <li><b>تدبيل الأكل على النفس:</b> إذا سمّى اللاعب (أو شريكه) طلب شيخ الكبة وأكله بنفسه يُحسب عليه مدبّلاً تلقائياً (<b>-150</b>).</li>
+        </ul>`
+    };
+
+    function openRules(defaultTab) {
+      let tab = defaultTab;
+      if (!tab && state && state.gameState) {
+        tab = state.gameState.game === 'tarneeb41' ? 't41' : (state.gameState.game === 'tarneeb61' ? 't61' : 'trix');
+      }
+      showRuleTab(tab || 't41');
+      document.getElementById('rulesModal').classList.remove('hidden');
+    }
+    function closeRules() { document.getElementById('rulesModal').classList.add('hidden'); }
+    function showRuleTab(tab) {
+      ['t41', 't61', 'trix'].forEach(k => document.getElementById('rt_' + k).classList.toggle('active', k === tab));
+      document.getElementById('rulesBody').innerHTML = RULES_CONTENT[tab] || RULES_CONTENT.t41;
+    }
+
+    // ===== Turn & Reveal Timers =====
+    function updateTimers() {
+      const fill = document.getElementById('timerFill');
+      if (!state || !state.turnDeadline) {
+        fill.style.width = '0%'; fill.classList.remove('urgent');
+      } else {
+        const totalMs = (state.turnSeconds || 25) * 1000;
+        const left = Math.max(0, state.turnDeadline - Date.now());
+        fill.style.width = Math.min(100, (left / totalMs) * 100) + '%';
+        fill.classList.toggle('urgent', left <= 6000);
+      }
+
+      const revEl = document.getElementById('revealCountdown');
+      if (revEl && state && state.gameState && state.gameState.revealDeadline) {
+        const sec = Math.max(0, Math.ceil((state.gameState.revealDeadline - Date.now()) / 1000));
+        revEl.innerText = `تختفي خلال ${sec} ث`;
+      }
+
+      const earlyEl = document.getElementById('earlyEndCountdown');
+      if (earlyEl && state && state.gameState && state.gameState.earlyEndDeadline) {
+        const sec = Math.max(0, Math.ceil((state.gameState.earlyEndDeadline - Date.now()) / 1000));
+        earlyEl.innerText = `${sec} ث`;
+      }
+    }
+
+    // ===== احتفالية الفوز بالبرتيه (Confetti) =====
+    let confettiAnimId = null;
+    let celebratedKey = '';
+    function launchVictoryCelebration(key) {
+      if (celebratedKey === key) return;
+      celebratedKey = key;
+      playSfx('celebrate');
+      const canvas = document.getElementById('confettiCanvas');
+      if (!canvas) return;
+      canvas.classList.remove('hidden');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#f5c542', '#22c55e', '#38bdf8', '#f43f5e', '#fef08a', '#a855f7'];
+      const pieces = Array.from({ length: 110 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.6,
+        w: 7 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        vx: (Math.random() - 0.5) * 3.2,
+        vy: 2.5 + Math.random() * 3.8,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.18,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+      const startTs = Date.now();
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      function step() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const p of pieces) {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        if (Date.now() - startTs < 4600) {
+          confettiAnimId = requestAnimationFrame(step);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.classList.add('hidden');
+          confettiAnimId = null;
+        }
+      }
+      step();
+    }
+
+    // ===== Socket Events =====
+    socket.on('error_msg', alert);
+    socket.on('chat_msg', ({ sender, text, seatIndex }) => {
+      if (seatIndex !== undefined && seatIndex >= 0 && mutedSeats.has(seatIndex)) return;
+      const log = document.getElementById('chatLog');
+      log.innerHTML += `<div><b style="color:#fde047;">${sender}:</b> ${text}</div>`;
+      log.scrollTop = log.scrollHeight;
+      if (seatIndex !== undefined && seatIndex >= 0 && state && state.started) {
+        seatBubbles[seatIndex] = { text, expires: Date.now() + 2800 };
+        renderGame();
+        setTimeout(() => {
+          if (seatBubbles[seatIndex] && seatBubbles[seatIndex].expires <= Date.now()) {
+            delete seatBubbles[seatIndex];
+            if (state && state.started) renderGame();
+          }
+        }, 2900);
+      }
+    });
+    socket.on('voice_note', ({ sender, seatIndex, audioBase64, mimeType }) => {
+      if (seatIndex !== undefined && mutedSeats.has(seatIndex)) return;
+      const log = document.getElementById('chatLog');
+      const div = document.createElement('div');
+      div.innerHTML = `<b style="color:#38bdf8;">${sender}:</b> <span class="voice-pill">🔊 رسالة صوتية</span>`;
+      div.querySelector('.voice-pill').onclick = () => playBase64Audio(audioBase64, mimeType);
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      if (voiceAutoPlay) playBase64Audio(audioBase64, mimeType);
+    });
+
+    socket.on('room_state', (s) => {
+      state = s;
+      moveLocked = false; // فتح القفل فور استلام الحالة الجديدة
+      if (!s.started) {
+        document.getElementById('lobbyScreen').classList.add('hidden');
+        document.getElementById('waitScreen').classList.remove('hidden');
+        document.getElementById('gameScreen').classList.add('hidden');
+        document.getElementById('roundResultModal').classList.add('hidden');
+        document.getElementById('waitTitle').innerText = s.gameName;
+        document.getElementById('roomCodeBadge').innerText = s.code;
+        const teamTag = (i) => (i % 2 === 0 ? 'فريق أ' : 'فريق ب');
+        document.getElementById('waitSeats').innerHTML = s.seats.map((p, i) => `
+          <div class="wait-seat ${p ? 'filled' : 'empty-pick'}" ${!p ? `onclick="switchSeat(${i})"` : ''}>
+            <div style="font-size:10.5px;color:#94a3b8;">مقعد ${i + 1} • ${teamTag(i)}</div>
+            <div style="font-weight:800;font-size:13px;margin-top:2px;color:${p ? '#fff' : '#fde68a'};">${p ? p.name : '+ اضغط للجلوس هنا'}</div>
+          </div>`).join('');
+
+        document.getElementById('diff_pro').classList.toggle('active', s.botDifficulty !== 'medium');
+        document.getElementById('diff_medium').classList.toggle('active', s.botDifficulty === 'medium');
+
+        const isTrix = s.gameId && s.gameId.startsWith('trix');
+        const dblBox = document.getElementById('waitDoublingBox');
+        if (isTrix && s.doublingStatus) {
+          dblBox.classList.remove('hidden');
+          const ds = s.doublingStatus;
+          document.getElementById('waitDoublingBadge').innerText = ds.enabled ? 'مفعّل ✅' : (ds.totalHumans > 1 ? `${ds.agreedCount}/${ds.totalHumans} وافقوا` : 'مغلق');
+          document.getElementById('waitDoublingSub').innerText = ds.totalHumans > 1
+            ? 'يُفعّل تلقائياً فور موافقة جميع اللاعبين في الغرفة'
+            : 'أنت تلعب مع البوتات — يمكنك تفعيله أو إغلاقه مباشرة';
+          const btn = document.getElementById('waitDoublingBtn');
+          btn.innerText = ds.myVote ? '✅ أنت موافق على التدبيل (اضغط للإلغاء)' : '⚡ تفعيل / الموافقة على التدبيل';
+          btn.className = ds.myVote ? 'btn btn-emerald' : 'btn btn-glass';
+          btn.style.padding = '8px';
+          btn.style.fontSize = '12.5px';
+          const eBox = document.getElementById('waitEatenBox');
+          const eBtn = document.getElementById('waitEatenBtn');
+          if (eBox) eBox.classList.remove('hidden');
+          if (eBtn) {
+            eBtn.innerText = s.showEatenCards !== false ? 'مفعّل ✅' : 'مغلق';
+            eBtn.classList.toggle('active', s.showEatenCards !== false);
+          }
+        } else {
+          dblBox.classList.add('hidden');
+          const eBox = document.getElementById('waitEatenBox');
+          if (eBox) eBox.classList.add('hidden');
+        }
+        return;
+      }
+
+      document.getElementById('lobbyScreen').classList.add('hidden');
+      document.getElementById('waitScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('freeChatRow').classList.toggle('hidden', !s.isPrivate);
+      document.getElementById('quickRow').innerHTML = s.quickChats.map((q, i) =>
+        `<button onclick="sendQuick(${i})">${q}</button>`
+      ).join('');
+
+      const ev = s.gameState && s.gameState.lastEvent;
+      if (ev) {
+        const key = `${ev.type}_${ev.seat}_${ev.detail}_${s.gameState.trick ? s.gameState.trick.length : 0}`;
+        if (key !== lastEventKey) {
+          lastEventKey = key;
+          if (ev.type === 'deal') { playSfx('deal'); }
+          else if (ev.type === 'daqqa') { playSfx('daqqa'); haptic([30, 40, 30]); triggerTableFx(true, true); showTableToast('👊 دقّة على الطاولة!'); }
+          else if (ev.type === 'king_eaten') { playSfx('daqqa'); haptic([50, 40, 50]); triggerTableFx(true, true); showTableToast('👑 أُكل شيخ الكبة!'); }
+          else if (ev.type === 'trix_double') { playSfx('turn'); triggerTableFx(false, true); showTableToast('⚡ تم التدبيل ×2!'); }
+          else if (ev.type === 'kaboot') { playSfx('celebrate'); haptic([40, 40, 60]); triggerTableFx(true, true); showTableToast('👑 كبوت كامل!'); }
+          else if (ev.type === 'card') playSfx('card');
+          else if (ev.type === 'trick_win') playSfx('win');
+        }
+      }
+      const spdBtn = document.getElementById('speedBtn');
+      if (spdBtn) spdBtn.classList.toggle('on', s.speedMode === 'fast');
+      if (s.gameState && s.gameState.activeSeat === s.mySeat && lastTurnNotified !== s.mySeat) {
+        playSfx('turn'); haptic(20);
+      }
+      lastTurnNotified = s.gameState ? s.gameState.activeSeat : -1;
+
+      if (!timerInterval) timerInterval = setInterval(updateTimers, 250);
+      updateTimers();
+      renderGame();
+    });
+
+    function renderCardEl(c, extraClass = '', isDaqqa = false, clickAttr = '', isTrump = false, isCoach = false, isDoubled = false, styleAttr = '') {
+      const isRed = c.s === '♥' || c.s === '♦';
+      const isCourt = c.r === 'K' || c.r === 'Q' || c.r === 'J' || c.r === 'A';
+      return `<div class="p-card ${isRed ? 'red' : ''} ${isTrump ? 'trump-card' : ''} ${isCoach ? 'coach-pick' : ''} ${extraClass} ${isDaqqa ? 'daqqa-glow' : ''}" ${clickAttr} ${styleAttr}>
+        ${isDaqqa ? '<span class="daqqa-tag">👊 دقّة</span>' : ''}
+        ${isDoubled ? '<span class="double-tag">×2 مدبّلة</span>' : ''}
+        ${isCoach ? '<span class="coach-tag">🎓 الأفضل</span>' : ''}
+        ${isCourt ? '<span class="court-crown">✦</span>' : ''}
+        <div class="tl"><span>${c.r}</span><span>${c.s}</span></div>
+        <div class="mid">${c.s}</div>
+        <div class="br">${c.r}</div>
+      </div>`;
+    }
+
+    function renderSeatNode(seatIdx, names, g) {
+      const p = state.seats[seatIdx];
+      const isAct = g.activeSeat === seatIdx;
+      const isMuted = mutedSeats.has(seatIdx);
+      const initial = p ? p.name.charAt(0) : '?';
+      const sig = (g.partnerSignals && g.partnerSignals[seatIdx])
+        ? `<div class="p-signal">${g.partnerSignals[seatIdx]}</div>` : '';
+      const count = g.handCounts ? g.handCounts[seatIdx] : 0;
+      const thinking = isAct ? `<div class="think-dots">•••</div>` : '';
+      const bub = seatBubbles[seatIdx] && seatBubbles[seatIdx].expires > Date.now()
+        ? `<div class="speech-bubble">${seatBubbles[seatIdx].text}</div>` : '';
+      return `<div class="p-node ${isAct ? 'active' : ''} ${isMuted ? 'muted-seat' : ''}" onclick="toggleMuteSeat(${seatIdx})" title="اضغط لكتم/إلغاء كتم هذا اللاعب">
+        ${bub}${sig}
+        <div class="p-avatar-ring">${initial}${isMuted ? '<span class="mute-dot">🔇</span>' : ''}<span class="p-count-dot">${count}</span></div>
+        <div class="p-label">${names[seatIdx]}</div>
+        ${thinking}
+      </div>`;
+    }
+
+    function getSweepClass(winnerSeat, mySeat) {
+      if (winnerSeat === -1 || winnerSeat === undefined) return '';
+      const rel = (winnerSeat - mySeat + 4) % 4;
+      if (rel === 0) return 'sweep-bottom';
+      if (rel === 1) return 'sweep-right';
+      if (rel === 2) return 'sweep-top';
+      return 'sweep-left';
+    }
+
+    function renderRoundModal(g, names) {
+      const modal = document.getElementById('roundResultModal');
+      if (g.phase !== 'ROUND_END' && g.phase !== 'GAME_OVER') {
+        modal.classList.add('hidden');
+        return;
+      }
+
+      const isOver = g.phase === 'GAME_OVER';
+      const didIWin = isOver && g.winnerSeats && g.winnerSeats.includes(state.mySeat);
+      const box = modal.querySelector('.modal-box');
+      if (box) box.classList.toggle('victory-glow', !!didIWin);
+      if (isOver) {
+        recordMatchStats(g, state.mySeat);
+        if (didIWin) launchVictoryCelebration(`${state.code}_${g.round}_${g.winner}`);
+      }
+
+      document.getElementById('rrTitle').innerText = isOver
+        ? (didIWin ? '🎉 مبروك! فزت بالبرتيه 🏆' : '🏆 انتهت البرتيه!')
+        : '📊 نتائج الجولة';
+      document.getElementById('rrSub').innerText = isOver
+        ? `الفائز: ${g.winner}`
+        : (g.lastRoundSummary || 'الترتيب الفردي الحالي حسب النقاط');
+
+      const medals = ['🥇', '🥈', '🥉', '4'];
+      const rows = g.roundBreakdown || [];
+
+      document.getElementById('rrList').innerHTML = rows.map((row, idx) => {
+        const label = names[row.seat];
+        const isPartner = g.mode === 'team' && row.seat === ((state.mySeat + 2) % 4);
+        let detail = '';
+        if (row.won !== null && row.won !== undefined && row.target !== null && row.target !== undefined) {
+          detail = `شراء ${row.target} • لطوش ${row.won}`;
+        } else if (row.won !== null && row.won !== undefined) {
+          detail = `لطوش ${row.won}`;
+        } else {
+          detail = `المركز ${idx + 1}`;
+        }
+        const d = Number(row.delta) || 0;
+        const deltaCls = d > 0 ? 'pos' : (d < 0 ? 'neg' : 'zero');
+        const deltaTxt = d > 0 ? `+${d}` : String(d);
+
+        return `<div class="rank-row ${idx === 0 ? 'first' : ''}">
+          <div class="rank-badge">${medals[idx] || (idx + 1)}</div>
+          <div class="rank-info">
+            <div class="rank-name">${label}${isPartner ? ' 🤝' : ''}</div>
+            <div class="rank-detail">${detail}</div>
+          </div>
+          <div class="rank-delta ${deltaCls}">${deltaTxt}</div>
+          <div class="rank-total">${row.total}</div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('rrActions').innerHTML = isOver
+        ? `<button class="btn btn-gold" onclick="shareMatchResult()">📤 مشاركة النتيجة مع الأصدقاء</button>
+           <button class="btn btn-emerald" onclick="rematchRoom()">🔄 برتيه جديدة مع نفس المجموعة</button>
+           <button class="btn btn-glass" onclick="leaveToLobby()">🏠 العودة إلى اللوبي</button>`
+        : `<button class="btn btn-emerald" onclick="sendAction({type:'NEXT_ROUND'})">الجولة التالية ◀</button>`;
+
+      modal.classList.remove('hidden');
+    }
+
+    function renderGame() {
+      const g = state.gameState;
+      const mySeat = state.mySeat;
+      const partnerSeat = (mySeat + 2) % 4;
+      const names = state.seats.map((p, i) => p ? p.name : `مقعد ${i + 1}`);
+
+      // Seats around oval table
+      document.getElementById('seatTop').innerHTML = renderSeatNode((mySeat + 2) % 4, names, g);
+      document.getElementById('seatRight').innerHTML = renderSeatNode((mySeat + 1) % 4, names, g);
+      document.getElementById('seatLeft').innerHTML = renderSeatNode((mySeat + 3) % 4, names, g);
+
+      const mySig = (g.partnerSignals && g.partnerSignals[mySeat]) ? ` • ${g.partnerSignals[mySeat]}` : '';
+      const myBub = seatBubbles[mySeat] && seatBubbles[mySeat].expires > Date.now()
+        ? `<div class="speech-bubble">${seatBubbles[mySeat].text}</div>` : '';
+      document.getElementById('seatBottom').innerHTML =
+        `<div style="position:relative;">${myBub}<div class="self-pill ${g.activeSeat === mySeat ? 'active' : ''}"><span>أنت (${names[mySeat]})</span>${mySig ? `<span style="color:#fde047;">${mySig}</span>` : ''}</div></div>`;
+      const afkEl = document.getElementById('afkBanner');
+      if (afkEl) afkEl.classList.toggle('hidden', !state.myAfkBot);
+
+      // Floating Trump Badge
+      const tb = document.getElementById('trumpBadge');
+      if (g.trump) {
+        const isR = g.trump === '♥' || g.trump === '♦';
+        tb.innerHTML = `<span>طرنيب</span><span class="t-suit ${isR ? 'red' : ''}">${g.trump}</span>`;
+        tb.classList.remove('hidden');
+      } else {
+        tb.classList.add('hidden');
+      }
+
+      const coachEl = document.getElementById('coachBanner');
+      if (g.isTraining && g.coachTip && g.coachTip.text) {
+        coachEl.innerText = g.coachTip.text;
+        coachEl.classList.remove('hidden');
+      } else {
+        coachEl.classList.add('hidden');
+      }
+
+      // شريط مجموع الفريقين في نمط الشراكة
+      const ttBar = document.getElementById('teamTotalsBar');
+      if (g.mode === 'team' && g.teamTotals) {
+        const myTeamKey = (mySeat % 2 === 0) ? 'teamA' : 'teamB';
+        const oppTeamKey = myTeamKey === 'teamA' ? 'teamB' : 'teamA';
+        const mySum = g.teamTotals[myTeamKey];
+        const oppSum = g.teamTotals[oppTeamKey];
+        const myNegWarn = (g.scores[mySeat] <= 0 || g.scores[partnerSeat] <= 0) ? ' ⚠️' : '';
+        const oppS1 = (mySeat + 1) % 4, oppS2 = (mySeat + 3) % 4;
+        const oppNegWarn = (g.scores[oppS1] <= 0 || g.scores[oppS2] <= 0) ? ' ⚠️' : '';
+        ttBar.innerHTML = `
+          <div class="tt-pill mine"><span>فريقك (المجموع)${myNegWarn}</span><span class="tt-val">${mySum}</span></div>
+          <div class="tt-pill"><span>الخصم (المجموع)${oppNegWarn}</span><span class="tt-val">${oppSum}</span></div>`;
+        ttBar.classList.remove('hidden');
+      } else {
+        ttBar.classList.add('hidden');
+      }
+
+      // 4 Individual Player Detail Cards (Name + Total + Won + Bid)
+      const strip = document.getElementById('playerStrip');
+      const details = g.playerDetails || [0, 1, 2, 3].map(i => ({ seat: i, bidLabel: '—', wonLabel: '', total: (g.scores && g.scores[i]) || 0 }));
+      strip.innerHTML = details.map(d => {
+        const isPartner = g.mode === 'team' && d.seat === partnerSeat;
+        const isAct = g.activeSeat === d.seat;
+        return `<div class="ps-card ${isAct ? 'active' : ''} ${isPartner ? 'partner' : ''}">
+          <div class="ps-name">${names[d.seat]}${isPartner ? ' 🤝' : ''}</div>
+          <div class="ps-total ${d.total < 0 ? 'neg' : ''}">${d.total}</div>
+          <div class="ps-meta">${d.wonLabel}</div>
+          <div class="ps-bid">${d.bidLabel}</div>
+          ${(d.eatenCards && d.eatenCards.length) ? `<div class="ps-eaten">${d.eatenCards.map(ec => `<span class="eaten-chip">${ec}</span>`).join('')}</div>` : ''}
+        </div>`;
+      }).join('');
+
+      // Top bar title
+      const modeLbl = g.mode === 'team' ? 'شراكة' : 'فردي';
+      if (g.game === 'tarneeb61') {
+        document.getElementById('infoText').innerText = `طرنيب 61 (${modeLbl}) • ج${g.round}`;
+      } else if (g.game === 'tarneeb41') {
+        document.getElementById('infoText').innerText = `41 (${modeLbl}) • ج${g.round}`;
+      } else {
+        const cNames = { king: 'شيخ الكبة', queens: 'البنات', diamonds: 'الديناري', collections: 'اللطوش', trix: 'تريكس', complex: 'كومبلكس' };
+        let extraCnt = '';
+        if (g.currentContract === 'queens') extraCnt = ` (${g.queensEaten || 0}/4)`;
+        else if (g.currentContract === 'diamonds') extraCnt = ` (${g.diamondsEaten || 0}/13)`;
+        document.getElementById('infoText').innerText = `تريكس (${modeLbl}) • ${cNames[g.currentContract] || 'اختيار'}${extraCnt}`;
+      }
+
+      renderRoundModal(g, names);
+
+      const center = document.getElementById('centerPanel');
+      const daqqaBar = document.getElementById('daqqaBar');
+      daqqaBar.innerHTML = '';
+
+      const sweepCls = (g.trick && g.trick.length === 4 && !g.earlyEndNotice) ? getSweepClass(g.trickWinnerSeat, mySeat) : '';
+
+      if (g.phase === 'GAME_OVER' || g.phase === 'ROUND_END') {
+        center.innerHTML = `<div style="font-size:12px;color:#fde68a;font-weight:700;">جاري عرض نتائج الجولة...</div>`;
+      } else if (g.game === 'tarneeb61') {
+        if (g.phase === 'DEAL_CHOICE') {
+          center.innerHTML = g.requester === mySeat
+            ? `<div class="action-panel"><div class="action-title">اختر طريقة التوزيع</div><div class="action-grid">
+                <button class="act-btn" onclick="sendAction({type:'DEAL_CHOICE',style:'top'})">فوق</button>
+                <button class="act-btn" onclick="sendAction({type:'DEAL_CHOICE',style:'bottom'})">تحت</button>
+                <button class="act-btn" onclick="sendAction({type:'DEAL_CHOICE',style:'qoloub'})">قلوب</button>
+                <button class="act-btn" onclick="sendAction({type:'DEAL_CHOICE',style:'fatta'})">فتّة</button>
+                <button class="act-btn" style="grid-column:span 2;" onclick="sendAction({type:'DEAL_CHOICE',style:'alt'})">واحد فوق واحد تحت</button>
+               </div></div>`
+            : `<div class="action-panel">بانتظار <b>${names[g.requester]}</b> لاختيار التوزيع...</div>`;
+        } else if (g.phase === 'BIDDING') {
+          if (g.turn === mySeat) {
+            const minStart = g.mode === 'solo' ? 5 : 7;
+            let btns = '';
+            for (let b = Math.max(minStart, g.highestBid + 1); b <= 13; b++) {
+              btns += `<button class="act-btn" onclick="sendAction({type:'BID',value:${b}})">${b}</button>`;
+            }
+            if (g.highestBid === 0) btns += `<button class="act-btn ok" onclick="sendAction({type:'BID',value:61})">طلب 61</button>`;
+            center.innerHTML = `<div class="action-panel">
+              <div class="action-title">دورك بالمزايدة</div>
+              <div class="action-grid three">${btns}</div>
+              <div class="action-grid three" style="margin-top:6px;">
+                <button class="act-btn dark" onclick="sendAction({type:'PASS_BID',signal:'سيئ'})">باس (سيئ)</button>
+                <button class="act-btn dark" onclick="sendAction({type:'PASS_BID',signal:'جيد'})">باس (جيد)</button>
+                <button class="act-btn dark" onclick="sendAction({type:'PASS_BID',signal:'جيد جداً'})">جيد جداً</button>
+              </div>
+            </div>`;
+          } else {
+            center.innerHTML = `<div class="action-panel">المزايدة عند <b>${names[g.turn]}</b><br/><span style="font-size:11.5px;color:#fde68a;">أعلى شراء: ${g.highestBid || 'لا يوجد'}</span></div>`;
+          }
+        } else if (g.phase === 'TRUMP') {
+          center.innerHTML = g.highestBidder === mySeat
+            ? `<div class="action-panel"><div class="action-title">سمِّ نوع الطرنيب</div><div class="action-grid">
+                <button class="act-btn" onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♠'})">♠ بستوني</button>
+                <button class="act-btn" style="color:#b91c1c;" onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♥'})">♥ كبة</button>
+                <button class="act-btn" onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♣'})">♣ سباتي</button>
+                <button class="act-btn" style="color:#b91c1c;" onclick="sendAction({type:'CHOOSE_TRUMP',suit:'♦'})">♦ ديناري</button>
+               </div></div>`
+            : `<div class="action-panel">بانتظار <b>${names[g.highestBidder]}</b> لتسمية الطرنيب...</div>`;
+        } else if (g.phase === 'PLAYING') {
+          center.innerHTML = g.trick.length
+            ? `<div class="trick-row ${sweepCls}">${g.trick.map(t =>
+                `<div class="trick-slot">${renderCardEl(t.card, 'played-anim', t.daqqa)}<span class="trick-owner">${names[t.seat]}</span></div>`
+              ).join('')}</div>`
+            : `<div style="font-size:12px;font-weight:700;color:rgba(255,255,255,0.82);">${g.turn === mySeat ? '✨ دورك — العب ورقة' : `بانتظار ${names[g.turn]}...`}</div>`;
+
+          if (g.daqqaAvailable && g.turn === mySeat) {
+            daqqaBar.innerHTML = `<button class="btn ${daqqaArmed ? 'btn-emerald' : 'btn-glass'}" style="width:auto;padding:5px 14px;font-size:12px;border-radius:999px;" onclick="daqqaArmed=!daqqaArmed;renderGame()">${daqqaArmed ? '👊 الدقّة مفعّلة — العب ورقتك الآن' : '👊 تفعيل الدقّة (طلب نوع)'}</button>`;
+          }
+        }
+      } else if (g.game === 'tarneeb41') {
+        const noticeHTML = g.roundNotice ? `<div style="font-size:10.5px;color:#fca5a5;margin-bottom:5px;font-weight:700;">${g.roundNotice}</div>` : '';
+        if (g.phase === 'CUT_DECK') {
+          center.innerHTML = g.cutter === mySeat
+            ? `<div class="action-panel">${noticeHTML}
+                <div class="action-title">✂️ اقطع الورق وكشف الطرنيب</div>
+                <input id="cutRange" type="range" min="15" max="85" value="50" style="width:100%;margin:6px 0;" />
+                <button class="act-btn" style="width:100%;" onclick="sendAction({type:'CUT_DECK',cutPct:Number(document.getElementById('cutRange').value)})">✂️ اقطع الورق من هنا</button>
+                <button class="act-btn dark" style="width:100%;margin-top:5px;" onclick="sendAction({type:'CUT_DECK',cutPct:20+Math.floor(Math.random()*60)})">🎲 قطع عشوائي سريع</button>
+              </div>`
+            : `<div class="action-panel">${noticeHTML}بانتظار <b>${names[g.cutter]}</b> لقطع الورق...</div>`;
+        } else if (g.phase === 'REVEAL_4') {
+          center.innerHTML = `<div class="action-panel" style="max-width:300px;">
+            <div class="action-title">🃏 الأوراق الأربع المكشوفة • <span id="revealCountdown" style="color:#4ade80;">9 ث</span></div>
+            <div style="font-size:11px;color:#fde68a;margin-bottom:6px;">الطرنيب: <b>${g.trump}</b> (مع الموزّع ${names[g.dealer]})</div>
+            <div class="trick-row">${(g.revealedCards || []).map(item =>
+              `<div class="trick-slot">${renderCardEl(item.card, 'played-anim', item.isTrumpCard)}<span class="trick-owner">${names[item.seat]}${item.isTrumpCard ? ' ⭐' : ''}</span></div>`
+            ).join('')}</div>
+            <button class="act-btn ok" style="width:100%;margin-top:8px;" onclick="sendAction({type:'CONFIRM_REVEAL'})">حفظناها — ابدأ المزايدة ◀</button>
+          </div>`;
+          updateTimers();
+        } else if (g.phase === 'REDEAL_NOTICE') {
+          center.innerHTML = `<div class="action-panel" style="border-color:#f87171;">
+            <div class="action-title" style="color:#fca5a5;">🔄 إعادة الفتّة تلقائياً</div>
+            <p style="font-size:12px;margin:4px 0;">${g.roundNotice}</p>
+          </div>`;
+        } else if (g.phase === 'BIDDING') {
+          if (g.turn === mySeat) {
+            const minB = g.myMinBid || 2;
+            let btns = '';
+            for (let b = minB; b <= 13; b++) {
+              const tag = b >= 5 ? `<span style="font-size:9px;opacity:0.85;"> ×2</span>` : '';
+              btns += `<button class="act-btn" onclick="sendAction({type:'BID_41',value:${b}})">${b}${tag}</button>`;
+            }
+            const minNote = minB >= 3 ? `<div style="font-size:10px;color:#fde047;font-weight:800;margin-bottom:4px;">⚠️ رصيدك +30: الحد الأدنى للشراء 3 لطوش</div>` : '';
+            center.innerHTML = `<div class="action-panel">${noticeHTML}
+              <div class="action-title">دورك بالطلب • المجموع: ${g.totalBids}/11</div>
+              ${minNote}
+              <div style="font-size:9.5px;color:#cbd5e1;margin-bottom:5px;">من 5 فأكثر تُضرب ×2 بالنجاح أو الكسر</div>
+              <div class="action-grid four">${btns}</div>
+            </div>`;
+          } else {
+            center.innerHTML = `<div class="action-panel">${noticeHTML}الطلب عند <b>${names[g.turn]}</b><br/><span style="font-size:11.5px;color:#fde68a;">المجموع: ${g.totalBids}/11</span></div>`;
+          }
+        } else if (g.phase === 'RAISE_CHECK') {
+          const myCur = g.bids[mySeat] || 2;
+          const needed = Math.max(0, 11 - g.totalBids);
+          if (g.turn === mySeat) {
+            let rBtns = '';
+            for (let b = myCur + 1; b <= Math.min(13, myCur + 6); b++) {
+              const tag = b >= 5 ? ' ×2' : '';
+              rBtns += `<button class="act-btn" onclick="sendAction({type:'RAISE_BID_41',value:${b}})">${b}${tag}</button>`;
+            }
+            center.innerHTML = `<div class="action-panel" style="border-color:#fbbf24;">${noticeHTML}
+              <div class="action-title">❓ هل من مزيد؟ (ينقص ${needed})</div>
+              <div style="font-size:10.5px;color:#cbd5e1;margin-bottom:5px;">طلبك الحالي: <b>${myCur}</b></div>
+              <div class="action-grid three">${rBtns}</div>
+              <button class="act-btn dark" style="width:100%;margin-top:6px;" onclick="sendAction({type:'PASS_RAISE_41'})">✋ لا مزيد (تمرير)</button>
+            </div>`;
+          } else {
+            center.innerHTML = `<div class="action-panel">${noticeHTML}<b>هل من مزيد؟</b><br/>بانتظار <b>${names[g.turn]}</b> (${g.totalBids}/11)</div>`;
+          }
+        } else if (g.phase === 'PLAYING') {
+          center.innerHTML = g.trick.length
+            ? `<div class="trick-row ${sweepCls}">${g.trick.map(t =>
+                `<div class="trick-slot">${renderCardEl(t.card, 'played-anim')}<span class="trick-owner">${names[t.seat]}</span></div>`
+              ).join('')}</div>`
+            : `<div style="font-size:12px;font-weight:700;color:rgba(255,255,255,0.82);">${g.turn === mySeat ? '✨ دورك — العب ورقة' : `بانتظار ${names[g.turn]}...`}</div>`;
+        }
+      } else {
+        if (g.phase === 'CHOOSE_CONTRACT') {
+          const map = { king: 'شيخ الكبة', queens: 'البنات', diamonds: 'الديناري', collections: 'اللطوش', trix: 'تريكس', complex: 'كومبلكس 🔥' };
+          const availList = (g.availableContracts || Object.keys(map)).filter(k => !g.usedContracts.includes(k));
+          const dblNote = g.doublingEnabled ? `<div style="font-size:10px;color:#4ade80;margin-bottom:4px;">⚡ التدبيل مفعّل في هذه البرتيه</div>` : '';
+          center.innerHTML = g.kingdomOwner === mySeat
+            ? `<div class="action-panel">${dblNote}<div class="action-title">اختر طلب مملكتك</div><div class="action-grid">` +
+              availList.map(k =>
+                `<button class="act-btn" onclick="sendAction({type:'CHOOSE_CONTRACT',contract:'${k}'})">${map[k] || k}</button>`
+              ).join('') + `</div></div>`
+            : `<div class="action-panel">${dblNote}بانتظار <b>${names[g.kingdomOwner]}</b> لاختيار الطلب...</div>`;
+        } else if (g.phase === 'DOUBLING') {
+          const myDbls = g.myDoubleableCards || [];
+          if (myDbls.length > 0) {
+            const btns = myDbls.map(c => {
+              const sel = selectedDoubleIds.has(c.id);
+              return `<button class="dbl-card-btn ${sel ? 'selected' : ''}" onclick="toggleDoubleCardPick('${c.id}')">${c.r}${c.s} ${sel ? '×2 ✅' : ''}</button>`;
+            }).join('');
+            center.innerHTML = `<div class="action-panel" style="border-color:#ef4444;">
+              <div class="action-title">⚡ خيار التدبيل (×2)</div>
+              <div style="font-size:10.5px;color:#cbd5e1;margin-bottom:6px;">اختر الورقة التي تريد تدبيلها أو تخطَّ</div>
+              <div class="action-grid">${btns}</div>
+              <button class="act-btn ok" style="width:100%;margin-top:7px;" onclick="submitTrixDoubles(false)">تأكيد التدبيل (${selectedDoubleIds.size})</button>
+              <button class="act-btn dark" style="width:100%;margin-top:5px;" onclick="submitTrixDoubles(true)">تخطي بدون تدبيل</button>
+            </div>`;
+          } else {
+            center.innerHTML = `<div class="action-panel">⚡ مرحلة التدبيل — بانتظار قرار حاملي الأوراق...</div>`;
+          }
+        } else if (g.phase === 'PLAYING') {
+          if (g.currentContract === 'trix') {
+            const rankLabels = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+            const colsHtml = ['♠','♥','♣','♦'].map(s => {
+              const arr = g.trixTable[s] || [];
+              const isR = s === '♥' || s === '♦';
+              let stackHtml = `<div class="trix-vempty">J${s}</div>`;
+              let boundsTxt = '—';
+              if (arr.length > 0) {
+                const desc = [...arr].reverse();
+                const hiLbl = rankLabels[desc[0]];
+                const loLbl = rankLabels[desc[desc.length - 1]];
+                boundsTxt = desc.length === 1 ? `${hiLbl}` : `${hiLbl}–${loLbl}`;
+                stackHtml = desc.map((v, idx) => {
+                  const lbl = rankLabels[v];
+                  const cid = `${lbl}${s}`;
+                  const isEdge = idx === 0 || idx === desc.length - 1;
+                  const isLatest = g.lastTrixPlayedId === cid;
+                  return `<div class="trix-vcard ${isR ? 'red' : ''} ${isEdge ? 'v-edge' : 'v-mid'} ${isLatest ? 'v-latest' : ''}"><span>${lbl}</span><span>${s}</span></div>`;
+                }).join('');
+              }
+              return `<div class="trix-vcol">
+                <div class="trix-vhead"><span class="vs ${isR ? 'red' : ''}">${s}</span><span>${boundsTxt}</span></div>
+                <div class="trix-vstack">${stackHtml}</div>
+              </div>`;
+            }).join('');
+            center.innerHTML = `<div class="trix-vboard">${colsHtml}</div>` +
+              (g.turn === mySeat && g.legalCardIds.length === 0
+                ? `<button class="act-btn dark" style="margin-top:6px;width:100%;" onclick="sendAction({type:'PASS_TRIX'})">⏭️ باس (تمرير الدور)</button>` : '');
+          } else {
+            const earlyHtml = g.earlyEndNotice
+              ? `<div class="early-end-banner">${g.earlyEndNotice} (<span id="earlyEndCountdown">3 ث</span>)</div>` : '';
+            center.innerHTML = g.trick.length
+              ? `${earlyHtml}<div class="trick-row ${sweepCls}">${g.trick.map(t =>
+                  `<div class="trick-slot">${renderCardEl(t.card, 'played-anim', false, '', false, false, !!t.doubled)}<span class="trick-owner">${names[t.seat]}</span></div>`
+                ).join('')}</div>`
+              : `<div style="font-size:12px;font-weight:700;color:rgba(255,255,255,0.82);">${g.turn === mySeat ? '✨ دورك — العب ورقة' : `بانتظار ${names[g.turn]}...`}</div>`;
+            if (g.earlyEndNotice) updateTimers();
+          }
+        }
+      }
+
+      // Render player hand with golden trump highlight + double-click protection
+      const hand = g.myHand || [];
+      const isMyPlayTurn = g.phase === 'PLAYING' && g.turn === mySeat;
+      const legalSet = new Set(g.legalCardIds || []);
+
+      const makeRow = (cards) => {
+        const mid = (cards.length - 1) / 2;
+        return `<div class="hand-row">${cards.map((c, idx) => {
+          let cls = 'hand-card fan-tilt';
+          let clickAttr = '';
+          const rot = ((idx - mid) * 2.2).toFixed(1);
+          const yOff = Math.round(Math.abs(idx - mid) * 1.4);
+          const styleAttr = `style="--fan-rot:${rot}deg;--fan-y:${yOff}px;"`;
+          const isTrump = !!(g.trump && c.s === g.trump);
+          if (isMyPlayTurn) {
+            if (legalSet.has(c.id)) {
+              cls += ' playable';
+              clickAttr = `onclick="playCard('${c.id}')" ontouchstart="cardTouchStart(event)" ontouchend="cardTouchEnd(event,'${c.id}')"`;
+            } else {
+              cls += ' dimmed';
+            }
+          }
+          const isCoach = !!(g.isTraining && g.coachTip && g.coachTip.cardId === c.id && isMyPlayTurn);
+          return renderCardEl(c, cls, false, clickAttr, isTrump, isCoach, false, styleAttr);
+        }).join('')}</div>`;
+      };
+
+      const handEl = document.getElementById('handArea');
+      if (hand.length > 7) {
+        const split = Math.ceil(hand.length / 2);
+        handEl.innerHTML = makeRow(hand.slice(0, split)) + makeRow(hand.slice(split));
+      } else {
+        handEl.innerHTML = makeRow(hand);
+      }
+    }
+
+    let cardTouchY = null;
+    function cardTouchStart(e) { if (e.touches && e.touches[0]) cardTouchY = e.touches[0].clientY; }
+    function cardTouchEnd(e, cardId) {
+      if (cardTouchY !== null && e.changedTouches && e.changedTouches[0]) {
+        const dy = cardTouchY - e.changedTouches[0].clientY;
+        cardTouchY = null;
+        if (dy > 26) { e.preventDefault(); playCard(cardId); }
+      }
+    }
+    function playCard(cardId) {
+      if (moveLocked || !state || !state.gameState || state.gameState.phase !== 'PLAYING') return;
+      moveLocked = true;
+      setTimeout(() => { moveLocked = false; }, 550);
+      haptic(12);
+      sendAction({ type: 'PLAY_CARD', cardId, daqqa: daqqaArmed });
+      daqqaArmed = false;
+    }
+  </script>
+</body>
+</html>
